@@ -1,0 +1,27 @@
+---
+import { NAV_ITEMS, SITE_META } from '../lib/site';
+
+const pathname = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  if (href === '/posts/' && pathname.startsWith('/posts/')) return true;
+  return pathname === href || pathname.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="frame header-inner">
+    <a href="/" class="site-brand" aria-label="Elizen，返回首页">{SITE_META.title}</a>
+    <nav class="site-nav" aria-label="主导航">
+      {NAV_ITEMS.map((item) => (
+        <a
+          href={item.href}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>

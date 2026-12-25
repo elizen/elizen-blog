@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="此刻" description="人来人往：心有猛虎，细嗅蔷薇。">
+  <div class="frame" data-pagefind-body>
+    <div class="spine">
+      <header class="now-header">
+        <p class="eyebrow">NOW · 此刻</p>
+        <h1 class="page-title">人来人往</h1>
+        <blockquote class="epigraph now-epigraph">
+          <p>心有猛虎，细嗅蔷薇。</p>
+        </blockquote>
+      </header>
+
+      <div class="prose now-body">
+        <h2 class="now-year">2026 年末记</h2>
+        <p>
+          把写了十多年的博客重新理了一遍：收起多余的装饰，留下白纸黑字、几张照片、斜放的海报与书封，把 171 篇博文、42 期《叁拾一周》、书目与观影记录安安稳稳搬进同一间屋子。
+        </p>
+        <p>
+          顺手也给本地写作工具《纸间》接好了六体裁投递：长文、图集、一图一句、碎念、链接和书影音，写完就能落回这里。
+        </p>
+        <p>
+          2026 年就快翻页了，下周坐下来写今年的年度概览。
+        </p>
+
+        <hr />
+
+        <h2 class="now-year">2024 年记</h2>
+        <p>
+          进来在读王小波，读欧洲史，希望今年能看完老友记和宋飞正传。
+        </p>
+        <p>
+          认真准备落户资料，仔仔细细看房，买房，卖房，等着小娃娃步入少年学堂。
+        </p>
+        <p>
+          开始在人工智能领域里摸索，希望做出点成绩，也一定要做出点成绩。
+        </p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .now-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 34px;
+  }
+  .now-header .page-title {
+    margin-top: 10px;
+  }
+  .now-epigraph {
+    margin-top: 18px;
+  }
+  .now-year {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink-2);
+    margin-top: 0;
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+import { SITE_META } from '../lib/site';
+---
+
+<footer class="site-footer" data-pagefind-ignore>
+  <div class="frame footer-inner">
+    <p class="footer-copy">© {SITE_META.title} · since {SITE_META.since}</p>
+    <div class="footer-links">
+      <a href="/about/">关于</a>
+      <a href="/works/">造物</a>
+      <button
+        type="button"
+        class="footer-btn"
+        data-open-index
+        title="快捷键 / 或 ⌘K"
+      >
+        索引
+      </button>
+      <button
+        type="button"
+        class="footer-btn"
+        data-toggle-theme
+        aria-label="切换夜读与昼读模式"
+      >
+        夜读
+      </button>
+      <a href="/rss.xml">RSS</a>
+      <a
+        href="https://www.foreverblog.cn/go.html"
+        target="_blank"
+        rel="noopener"
+      >
+        串门
+      </a>
+      <a href="/llms.txt">llms.txt</a>
+    </div>
+  </div>
+</footer>

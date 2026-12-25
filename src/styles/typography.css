@@ -1,0 +1,332 @@
+/* Keep Chinese em-dash (——) and ellipsis (……) strictly in a CJK serif font
+ * BEFORE Newsreader so two consecutive glyphs connect seamlessly.
+ */
+@font-face {
+  font-family: 'ElizenCJKDash';
+  src:
+    local('Noto Serif SC'),
+    local('Source Han Serif SC'),
+    local('Noto Serif CJK SC'),
+    local('Songti SC'),
+    local('STSong'),
+    local('SimSun');
+  unicode-range: U+2014, U+2015, U+2026;
+  font-display: swap;
+}
+
+html {
+  font-size: 16px;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  line-height: 1.94;
+  letter-spacing: 0.018em;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'palt' 1;
+  text-autospace: normal;
+  background-color: var(--paper);
+  color: var(--ink);
+  text-wrap: pretty;
+  hanging-punctuation: allow-end;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 16.5px;
+    line-height: 1.9;
+    letter-spacing: 0.014em;
+  }
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  color: var(--ink);
+}
+
+/* Hairline links */
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--rule-strong);
+  transition:
+    color var(--dur-fast) var(--ease-quiet),
+    text-decoration-color var(--dur-fast) var(--ease-quiet);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--accent-slate);
+    text-decoration-color: var(--accent-slate);
+  }
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.plain-link {
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plain-link:hover {
+    color: var(--accent-slate);
+  }
+}
+
+/* Meta / tabular mono text */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.quiet {
+  color: var(--ink-3);
+}
+
+/* Headings — weight 500, refined tight tracking */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(1.74rem, 3.2vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.36;
+  letter-spacing: -0.015em;
+}
+
+.section-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+}
+
+/* Prose body — uninterrupted printed book page */
+.prose {
+  font-size: 17.5px;
+  line-height: 1.94;
+  letter-spacing: 0.018em;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'palt' 1;
+  text-autospace: normal;
+  color: var(--ink);
+  hanging-punctuation: allow-end;
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 16.5px;
+    line-height: 1.9;
+    letter-spacing: 0.014em;
+  }
+}
+
+.prose > * + * {
+  margin-top: 1.35em;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.prose a {
+  color: var(--accent-slate);
+  text-decoration-color: color-mix(in srgb, var(--accent-slate) 38%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prose a:hover {
+    color: var(--accent-slate);
+    text-decoration-color: var(--accent-slate);
+  }
+}
+
+.prose h2 {
+  margin-top: 2.4em;
+  margin-bottom: 0.65em;
+  font-size: 1.28rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.prose h3 {
+  margin-top: 1.9em;
+  margin-bottom: 0.5em;
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.prose li + li {
+  margin-top: 0.45em;
+}
+
+.prose li::marker {
+  color: var(--ink-3);
+}
+
+.prose blockquote {
+  margin: 1.75em 0;
+  padding: 0.15em 0 0.15em 1.25em;
+  border-left: 1.5px solid color-mix(in srgb, var(--accent-slate) 38%, transparent);
+  color: var(--ink-2);
+}
+
+.prose blockquote > * + * {
+  margin-top: 0.8em;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background-color: var(--paper-tint);
+  padding: 1px 5px;
+}
+
+.prose pre {
+  margin: 1.65em 0;
+  padding: 1.05em 1.2em;
+  background-color: var(--paper-tint) !important;
+  border: 0;
+  border-left: 2px solid var(--rule-strong);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.8em auto;
+  cursor: zoom-in;
+}
+
+.prose hr {
+  width: 40px;
+  height: 0;
+  margin: 2.8em auto;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.8em 0;
+  font-size: 0.92em;
+  line-height: 1.65;
+}
+
+.prose th,
+.prose td {
+  padding: 0.55em 0.7em;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: 500;
+  border-bottom-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose em {
+  font-style: italic;
+}
+
+/* Shiki night theme support */
+[data-theme='night'] .astro-code,
+[data-theme='night'] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--paper-tint) !important;
+}
+
+/* Centered hairline ornament */
+.ornament {
+  width: 40px;
+  height: 0;
+  margin: 3.4rem auto;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+/* Quiet citation quote thread */
+.epigraph {
+  margin: 1.25rem 0 0;
+  padding-left: 1rem;
+  border-left: 1.5px solid color-mix(in srgb, var(--accent-slate) 38%, transparent);
+  font-size: 14.5px;
+  line-height: 1.86;
+  color: var(--ink-2);
+}
+
+.epigraph p {
+  margin: 0;
+}
+
+.epigraph cite {
+  display: block;
+  margin-top: 0.45rem;
+  font-style: italic;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}

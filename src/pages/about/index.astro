@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_META } from '../../lib/site';
+---
+
+<BaseLayout title="关于" description="关于 Elizen（叁儿）和这间写了十多年的后花园。">
+  <div class="frame" data-pagefind-body>
+    <div class="spine">
+      <header class="about-header">
+        <p class="eyebrow">ABOUT · ELIZEN</p>
+        <h1 class="page-title">关于</h1>
+      </header>
+
+      <div class="prose">
+        <p>
+          我叫 Elizen，朋友有时叫我叁儿。这个网站从 2009 年断断续续写到今天，记的都是日常里值得留一下的东西：读完的书、看过很多遍的电影、折腾过的小工具，和一个普通家庭在时间里的缓慢变化。
+        </p>
+        <p>
+          几年前我在《博客小更新》里写过，这里大概像一座有十五到二十位老朋友常来坐坐的后花园。没有什么流量焦虑，也不追热搜，写下来只是为了几年后回头看，还能想起那年秋天的风、那杯没冲好的手冲，或者那段突然想明白的话。
+        </p>
+        <p>
+          如果一定要给这个站定个愿望，那就是好好维护它，最好再活十年。
+        </p>
+
+        <h2>这里怎么分</h2>
+        <ul>
+          <li><a href="/posts/">文字</a>：2009 年以来的全部长文与读书观影随笔，按原路径保留以便老链接与留言不断。</li>
+          <li><a href="/newsletter/">《叁拾一周》</a>：2020 年底开始的 42 期个人书信，“去掉 News，只留 Letter”。</li>
+          <li><a href="/fragments/">札记</a>：比文章更短的碎念、照片、链接点评与书影音短笺。</li>
+          <li><a href="/shelf/">书影</a>：21 位作者的 72 部私人阅读路径，以及每日自动同步的豆瓣读书（248 本）与观影（861 部）目录。</li>
+          <li><a href="/kids/">孩童</a>：《嘟嘟小记》的公开记录，和慢写至 2031 年的《螺旋工具箱》公开九章框架。</li>
+        </ul>
+
+        <h2>别的地方</h2>
+        <ul>
+          <li>公众号：叁儿与十一</li>
+          <li>少数派：<a href="https://sspai.com/u/elizen/posts" target="_blank" rel="noopener noreferrer">sspai.com/u/elizen</a></li>
+          <li>GitHub：<a href="https://github.com/elizen" target="_blank" rel="noopener noreferrer">github.com/elizen</a></li>
+          <li>订阅：<a href="/rss.xml">RSS</a> · <a href="/index.xml">index.xml</a> · <a href={`https://app.follow.is/share/feeds/${SITE_META.followFeedId}`} target="_blank" rel="noopener noreferrer">Follow</a></li>
+        </ul>
+
+        <h2>边界与致谢</h2>
+        <p>
+          站上只放适合公开的文字。页面里几乎不放多余装饰——能用一行字说清的，就不画一个框。每篇文章底部保留老朋友们的留言区（Twikoo · <code>pl.elizen.me</code>），也欢迎从页脚「串门」去别的独立博客逛逛。
+        </p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 32px;
+  }
+  .about-header .page-title {
+    margin-top: 10px;
+  }
+</style>

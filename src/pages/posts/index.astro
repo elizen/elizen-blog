@@ -1,0 +1,163 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  isPublicEntry,
+  postUrl,
+  formatMonthDay,
+  filterBucket,
+} from '../../lib/site';
+
+const posts = (await getCollection('posts'))
+  .filter(isPublicEntry)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const years = Array.from(new Set(posts.map((p) => String(p.data.date.getUTCFullYear())))).sort(
+  (a, b) => Number(b) - Number(a),
+);
+
+const grouped = years.map((year) => ({
+  year,
+  items: posts.filter((p) => String(p.data.date.getUTCFullYear()) === year),
+}));
+
+const filters = [
+  { key: 'all', label: '全部' },
+  { key: 'thinking', label: '思考' },
+  { key: 'reading', label: '阅读' },
+  { key: 'life', label: '生活' },
+  { key: 'tools', label: '工具' },
+] as const;
+---
+
+<BaseLayout title="文字" description="2009–2026 全部公开文字按年编目。">
+  <div class="frame" data-pagefind-ignore>
+    <div class="spine">
+      <header class="index-header">
+        <p class="eyebrow">ARCHIVE · 2009–2026</p>
+        <h1 class="page-title">文字</h1>
+        <p class="index-intro">
+          按年份编目的全部公开长文与随笔（共 <span class="mono">{posts.length}</span> 篇），完整保留旧站路径与留言。
+        </p>
+
+        <div class="plain-tabs" role="group" aria-label="按主题筛选" data-filter-bar>
+          {filters.map((f, idx) => (
+            <button
+              type="button"
+              class="plain-tab"
+              data-filter-btn={f.key}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div class="year-groups" data-archive-list>
+        {grouped.map((group) => (
+          <section class="year-group" data-year-group>
+            <h2 class="year-heading mono">{group.year}</h2>
+            <ul class="year-list">
+              {group.items.map((post) => (
+                <li class="year-row" data-bucket={filterBucket(post.data.theme)}>
+                  <span class="year-date mono">{formatMonthDay(post.data.date)}</span>
+                  <a href={postUrl(post)} class="year-link">{post.data.title}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const btns = document.querySelectorAll('[data-filter-btn]');
+    const groups = document.querySelectorAll('[data-year-group]');
+    if (!btns.length || !groups.length) return;
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-filter-btn');
+        btns.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        groups.forEach((g) => {
+          let visible = 0;
+          g.querySelectorAll('[data-bucket]').forEach((row) => {
+            const show = key === 'all' || row.getAttribute('data-bucket') === key;
+            row.hidden = !show;
+            if (show) visible++;
+          });
+          g.hidden = visible === 0;
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .index-header {
+    margin-bottom: 42px;
+  }
+  .index-header .page-title {
+    margin-top: 10px;
+  }
+  .index-intro {
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .year-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .year-group {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px 24px;
+    align-items: baseline;
+  }
+  @media (max-width: 560px) {
+    .year-group {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+  }
+  .year-heading {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-3);
+    padding-top: 4px;
+  }
+  .year-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .year-row {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 16px;
+    padding: 8px 0;
+    align-items: baseline;
+  }
+  .year-date {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .year-link {
+    font-size: 16.5px;
+    line-height: 1.55;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .year-link:hover {
+      color: var(--accent);
+    }
+  }
+</style>

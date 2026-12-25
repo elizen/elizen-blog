@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  isPublicEntry,
+  newsletterUrl,
+  formatDotDate,
+  formatIssue,
+  plainExcerpt,
+} from '../../lib/site';
+
+const issues = (await getCollection('newsletter'))
+  .filter(isPublicEntry)
+  .sort((a, b) => b.data.issue - a.data.issue);
+---
+
+<BaseLayout title="《叁拾一周》" description="去掉 News，只留 Letter。">
+  <div class="frame" data-pagefind-ignore>
+    <div class="spine">
+      <header class="nl-header">
+        <p class="eyebrow">LETTER · NO.00 — NO.41</p>
+        <h1 class="page-title">《叁拾一周》</h1>
+        <p class="nl-lead">
+          去掉 News，只留 Letter。这是一份自 2020 年 11 月起写下的个人书信，共收录 <span class="mono">{issues.length}</span> 期。
+        </p>
+      </header>
+
+      <ul class="entry-list nl-list">
+        {issues.map((issue) => (
+          <li class="entry-row">
+            <span class="entry-date">
+              {formatDotDate(issue.data.date)}
+            </span>
+            <div>
+              <a href={newsletterUrl(issue)} class="entry-title-link">
+                <span class="mono nl-num">{formatIssue(issue.data.issue)}</span>
+                {' · '}
+                {issue.data.title}
+              </a>
+              <p class="entry-excerpt">
+                {issue.data.summary || plainExcerpt(issue.body || '', 84)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p class="nl-foot">
+        新信件通过 <a href="/rss.xml">RSS</a> 与 Follow 静默送达。
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .nl-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 10px;
+  }
+  .nl-header .page-title {
+    margin-top: 10px;
+  }
+  .nl-lead {
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .nl-lead code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+  .nl-num {
+    font-size: 0.88em;
+    color: var(--ink-3);
+  }
+  .nl-foot {
+    margin: 36px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+</style>

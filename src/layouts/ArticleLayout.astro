@@ -1,0 +1,239 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Echoes from '../components/Echoes.astro';
+import { imageDims, type ResolvedEcho } from '../lib/site';
+
+interface NavLink {
+  title: string;
+  url: string;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  dateLabel: string;
+  wordCount?: number;
+  backHref: string;
+  backLabel: string;
+  cover?: string;
+  coverAlt?: string;
+  coverCaption?: string;
+  colophonDate?: string;
+  echoes?: ResolvedEcho[];
+  prev?: NavLink | null;
+  next?: NavLink | null;
+  showCommentsNote?: boolean;
+  pagefindSection?: string;
+}
+
+const {
+  title,
+  description,
+  dateLabel,
+  wordCount,
+  backHref,
+  backLabel,
+  cover,
+  coverAlt,
+  coverCaption,
+  colophonDate,
+  echoes = [],
+  prev = null,
+  next = null,
+  showCommentsNote = true,
+  pagefindSection,
+} = Astro.props;
+---
+
+<BaseLayout title={title} description={description} ogImage={cover} ogType="article">
+  <article class="frame" data-pagefind-body>
+    <div class="spine">
+      <a href={backHref} class="back-link" data-pagefind-ignore>← {backLabel}</a>
+
+      <header class="article-header">
+        <h1 class="page-title article-title">{title}</h1>
+        <p class="article-meta mono">
+          <span data-pagefind-meta="date">{dateLabel}</span>
+          {typeof wordCount === 'number' && wordCount > 0 && (
+            <span> · 约 {wordCount.toLocaleString('zh-CN')} 字</span>
+          )}
+          {pagefindSection && (
+            <span class="sr-only" data-pagefind-meta="section">{pagefindSection}</span>
+          )}
+        </p>
+      </header>
+    </div>
+
+    {cover && (
+      <figure class="article-figure">
+        <img
+          src={cover}
+          alt={coverAlt || title}
+          {...imageDims(cover)}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+        {(coverCaption || coverAlt) && (
+          <figcaption>{coverCaption || coverAlt}</figcaption>
+        )}
+      </figure>
+    )}
+
+    <div class="spine">
+      <div class="prose article-prose">
+        <slot />
+      </div>
+
+      {colophonDate && (
+        <p class="article-colophon">{colophonDate}</p>
+      )}
+
+      <hr class="ornament" />
+
+      {echoes.length > 0 && (
+        <div class="article-after">
+          <Echoes echoes={echoes} />
+        </div>
+      )}
+
+      {(prev || next) && (
+        <nav class="article-pager" aria-label="相邻文章" data-pagefind-ignore>
+          <div class="pager-slot pager-prev">
+            {prev && (
+              <>
+                <span class="pager-label mono">上一篇</span>
+                <a href={prev.url} class="pager-link">{prev.title}</a>
+              </>
+            )}
+          </div>
+          <div class="pager-slot pager-next">
+            {next && (
+              <>
+                <span class="pager-label mono">下一篇</span>
+                <a href={next.url} class="pager-link">{next.title}</a>
+              </>
+            )}
+          </div>
+        </nav>
+      )}
+
+      {showCommentsNote && (
+        <section class="comments-quiet" aria-labelledby="comments-heading" data-pagefind-ignore>
+          <h2 id="comments-heading" class="section-heading">留几句话</h2>
+          <p class="comments-note">
+            名字可以随意，邮箱只用来识别头像，不会公开。
+          </p>
+          <div id="tcomment" data-twikoo-env="https://pl.elizen.me/"></div>
+          <p class="comments-status" data-twikoo-status hidden>评论服务暂时没有连上，请稍后再试。</p>
+        </section>
+      )}
+    </div>
+  </article>
+  {showCommentsNote && (
+    <script is:inline>
+      (()=>{const el=document.getElementById('tcomment');if(!el)return;const st=document.querySelector('[data-twikoo-status]');const fail=()=>{if(st)st.hidden=false};let started=false;const boot=()=>{if(started)return;started=true;const envId=el.getAttribute('data-twikoo-env')||'https://pl.elizen.me/';const s=document.createElement('script');s.src='https://fastly.jsdelivr.net/npm/twikoo@1.7.15/dist/twikoo.min.js';s.async=true;s.onerror=fail;s.onload=()=>{if(!window.twikoo){fail();return}window.twikoo.init({envId,el:'#tcomment',path:window.location.pathname,lang:'zh-CN'}).catch(fail)};document.body.appendChild(s)};if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();boot()}},{rootMargin:'240px'});io.observe(el)}else{window.addEventListener('load',boot)}})();
+    </script>
+  )}
+</BaseLayout>
+
+<style>
+  .back-link {
+    display: inline-block;
+    margin-bottom: 30px;
+    font-size: 13.5px;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .back-link:hover {
+      color: var(--accent);
+    }
+  }
+  .article-header {
+    margin-bottom: 34px;
+  }
+  .article-title {
+    font-size: clamp(1.7rem, 3.3vw, 2.08rem);
+    font-weight: 500;
+    line-height: 1.38;
+  }
+  .article-meta {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+  .article-prose {
+    margin-top: 8px;
+  }
+  .article-colophon {
+    margin: 3.2rem 0 0;
+    text-align: right;
+    font-size: 14.5px;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+  }
+  .article-after {
+    margin-bottom: 36px;
+  }
+  .article-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (max-width: 560px) {
+    .article-pager {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+  }
+  .pager-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pager-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+  @media (max-width: 560px) {
+    .pager-next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+  .pager-label {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+  }
+  .pager-link {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pager-link:hover {
+      color: var(--accent);
+    }
+  }
+  .comments-quiet {
+    margin-top: 48px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+  }
+  .comments-note {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.78;
+    color: var(--ink-3);
+  }
+  .comments-note code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+</style>

@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="未找到此页" noindex={true}>
+  <div class="frame" data-pagefind-ignore>
+    <div class="spine not-found">
+      <p class="eyebrow">404</p>
+      <h1 class="page-title">这一页不在书架上。</h1>
+      <p class="nf-copy">
+        可能它挪了位置，也可能从未写完。你可以回到<a href="/">首页</a>，去<a href="/posts/">文字</a>翻翻，或按 <code>/</code> 检索全站。
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding: 56px 0 72px;
+  }
+  .not-found .page-title {
+    margin-top: 12px;
+  }
+  .nf-copy {
+    margin: 16px 0 0;
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--ink-2);
+  }
+  .nf-copy code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+</style>

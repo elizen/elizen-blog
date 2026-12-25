@@ -1,0 +1,65 @@
+---
+import type { ResolvedEcho } from '../lib/site';
+
+interface Props {
+  echoes: ResolvedEcho[];
+}
+
+const { echoes } = Astro.props;
+---
+
+{echoes.length > 0 && (
+  <section class="echoes" aria-labelledby="echoes-heading" data-pagefind-ignore>
+    <h2 id="echoes-heading" class="section-heading">时间里的回声</h2>
+    <ul class="echoes-list">
+      {echoes.map((echo) => (
+        <li class="echoes-item">
+          <span class="echoes-year mono">{echo.year}</span>
+          <div class="echoes-body">
+            <a href={echo.url} class="echoes-link">{echo.title}</a>
+            {echo.reason && <p class="echoes-reason">{echo.reason}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .echoes {
+    margin-top: 0;
+  }
+  .echoes-list {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+  }
+  .echoes-item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 10px 0;
+    align-items: baseline;
+  }
+  .echoes-year {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .echoes-link {
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .echoes-link:hover {
+      color: var(--accent);
+    }
+  }
+  .echoes-reason {
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+</style>

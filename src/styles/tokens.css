@@ -1,0 +1,102 @@
+/* Elizen 2027 (v3) — 美术棉纸 × 暗夜书灯
+ * 「克制，还要俏皮」：99% 纸墨留白，一点有体温的器皿细节。
+ * 全部正文与辅助色均通过 Python 核验 WCAG AA（--ink-3 >= 5.2:1）。
+ */
+
+:root,
+[data-theme='paper'] {
+  /* 昼 · 美术棉纸 (Fine Art Rag) */
+  --paper: #F8F6F1;
+  --paper-tint: #EFECE4;
+  --ink: #1A1917;
+  --ink-2: #504D48;
+  --ink-3: #68645C;          /* 5.45:1 on #F8F6F1 */
+  --accent-slate: #2D4A5E;   /* 8.63:1 — 链接与批注细线 */
+  --accent: #A23B2D;         /* 6.08:1 — 仅用于大引号、当前筛选下划线与细微标点 */
+  --rule: rgba(26, 25, 23, 0.10);
+  --rule-strong: rgba(26, 25, 23, 0.22);
+  --backdrop: rgba(20, 19, 17, 0.56);
+  --lightbox-bg: rgba(16, 15, 13, 0.96);
+  --shadow-artifact: 0 10px 24px -10px rgba(26, 25, 23, 0.22);
+  --shadow-artifact-hover: 0 14px 30px -10px rgba(26, 25, 23, 0.28);
+  --vinyl-disc: #181716;
+  --vinyl-groove: rgba(255, 255, 255, 0.055);
+  --vinyl-rim: rgba(26, 25, 23, 0.16);
+  --vinyl-label: #A23B2D;
+  color-scheme: light;
+}
+
+[data-theme='night'] {
+  /* 夜 · 暗夜书灯 (Warm Obsidian) */
+  --paper: #111110;
+  --paper-tint: #1A1917;
+  --ink: #EAE6DD;
+  --ink-2: #A8A298;
+  --ink-3: #8D877D;          /* 5.30:1 on #111110 */
+  --accent-slate: #89AEC4;   /* 8.02:1 — 月光青灰 */
+  --accent: #D09B63;         /* 7.69:1 — 暖钨丝金 */
+  --rule: rgba(234, 230, 221, 0.10);
+  --rule-strong: rgba(234, 230, 221, 0.24);
+  --backdrop: rgba(0, 0, 0, 0.68);
+  --lightbox-bg: rgba(8, 8, 7, 0.97);
+  --shadow-artifact: 0 12px 28px -10px rgba(0, 0, 0, 0.55);
+  --shadow-artifact-hover: 0 16px 34px -10px rgba(0, 0, 0, 0.68);
+  --vinyl-disc: #1C1B19;
+  --vinyl-groove: rgba(234, 230, 221, 0.12);
+  --vinyl-rim: rgba(234, 230, 221, 0.10);
+  --vinyl-label: #B86F4B;
+  color-scheme: dark;
+}
+
+:root {
+  /* Fonts — ElizenCJKDash keeps —— and …… unbroken strictly before Newsreader */
+  --font-serif:
+    'ElizenCJKDash',
+    'Newsreader',
+    'Noto Serif SC',
+    'Shippori Mincho',
+    'Source Han Serif SC',
+    'Noto Serif CJK SC',
+    'Songti SC',
+    'STSong',
+    Georgia,
+    serif;
+
+  --font-sans:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Noto Sans CJK SC',
+    'Microsoft YaHei',
+    sans-serif;
+
+  --font-mono:
+    'IBM Plex Mono',
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace;
+
+  /* Reading measure — generous open margins (>50% paper at 1440px) */
+  --measure-prose: 660px;
+  --measure-frame: 760px;
+  --measure-photo: 920px;
+  --measure-gallery: 880px;
+  --gutter: 24px;
+
+  /* Motion — calm paper settling, zero bounce, zero scale(0) */
+  --ease-quiet: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 180ms;
+  --dur-plate: 220ms;
+  --dur-artifact: 240ms;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
+  }
+}

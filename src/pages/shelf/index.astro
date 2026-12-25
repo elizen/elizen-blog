@@ -1,0 +1,451 @@
+---
+import { getCollection } from 'astro:content';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parse } from 'yaml';
+import { parseCsv } from '../data/douban-movies.json';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  isPublicEntry,
+  cleanSlug,
+  postUrl,
+  formatDotDate,
+} from '../../lib/site';
+
+interface BooklistWork {
+  title: string;
+  kind?: string;
+  year?: string;
+  url?: string;
+}
+
+interface BooklistNote {
+  title: string;
+  url: string;
+}
+
+interface BooklistTopic {
+  id: string;
+  number: string;
+  name: string;
+  years?: string;
+  subtitle?: string;
+  intro?: string;
+  notes?: BooklistNote[];
+  works?: BooklistWork[];
+}
+
+const booklistPath = path.resolve(process.cwd(), 'data/booklist.yaml');
+const booklistRaw = fs.existsSync(booklistPath) ? fs.readFileSync(booklistPath, 'utf8') : '';
+const booklistData = (booklistRaw ? parse(booklistRaw) : {}) as { topics?: BooklistTopic[] };
+const topics = booklistData?.topics || [];
+const totalWorks = topics.reduce((sum, t) => sum + (t.works?.length || 0), 0);
+
+const booksCsvPath = path.resolve(process.cwd(), 'data/douban/book.csv');
+const moviesCsvPath = path.resolve(process.cwd(), 'data/douban/movie.csv');
+const booksTotal = fs.existsSync(booksCsvPath) ? parseCsv(fs.readFileSync(booksCsvPath, 'utf8')).length : 0;
+const moviesTotal = fs.existsSync(moviesCsvPath) ? parseCsv(fs.readFileSync(moviesCsvPath, 'utf8')).length : 0;
+
+const books = (await getCollection('books'))
+  .filter(isPublicEntry)
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      (b.data.rating || 0) - (a.data.rating || 0),
+  );
+
+const films = (await getCollection('films'))
+  .filter(isPublicEntry)
+  .sort((a, b) => b.data.year - a.data.year);
+
+const posts = (await getCollection('posts')).filter(isPublicEntry);
+const postBySlug = new Map(
+  posts.map((p) => [cleanSlug(p), { title: p.data.title, url: postUrl(p) }]),
+);
+
+const filmShelves = [
+  {
+    key: 'eastwood',
+    title: '克林特·伊斯特伍德',
+    subtitle: '导演与主演 · 温柔的硬汉与暮年的凝视',
+    items: films.filter((f) => f.data.director.includes('伊斯特伍德')),
+  },
+  {
+    key: 'koreeda',
+    title: '是枝裕和',
+    subtitle: '无血缘的家、海风与缓慢的日常',
+    items: films.filter((f) => f.data.director.includes('是枝裕和')),
+  },
+  {
+    key: 'allen',
+    title: '伍迪·艾伦',
+    subtitle: '黑白纽约、话痨与不合时宜的幽默',
+    items: films.filter((f) => f.data.director.includes('伍迪·艾伦')),
+  },
+  {
+    key: 'other',
+    title: '其他私藏',
+    subtitle: '电影与剧集 · 独立留存的几段光影',
+    items: films.filter(
+      (f) =>
+        !f.data.director.includes('伊斯特伍德') &&
+        !f.data.director.includes('是枝裕和') &&
+        !f.data.director.includes('伍迪·艾伦'),
+    ),
+  },
+].filter((shelf) => shelf.items.length > 0);
+---
+
+<BaseLayout title="书影" description="21 位作者的 72 部阅读路径、精选书目与豆瓣全量书影目录。">
+  <div class="frame" data-pagefind-ignore>
+    <div class="spine">
+      <header class="shelf-header">
+        <p class="eyebrow">READING &amp; CINEMA</p>
+        <h1 class="page-title">书影</h1>
+        <p class="shelf-lead">
+          旧站的 <code>/booklist/</code>、<code>/books/</code> 与 <code>/movies/</code> 合为一间安静的房间。这里收录 <span class="mono">{topics.length}</span> 位作者 / <span class="mono">{totalWorks}</span> 部策展书目，以及每日自动同步的豆瓣读书（<span class="mono">{booksTotal}</span> 本）与观影（<span class="mono">{moviesTotal}</span> 部）全量目录——按需展开，首屏保持轻盈。
+        </p>
+
+        <nav class="plain-tabs" aria-label="书影分区">
+          <a href="#books" class="plain-tab is-active" data-shelf-link="books">书目</a>
+          <a href="#films" class="plain-tab" data-shelf-link="films">光影</a>
+        </nav>
+      </header>
+
+      <section id="books" class="shelf-section" data-shelf-panel="books" aria-labelledby="books-heading">
+        <div class="section-head">
+          <h2 id="books-heading" class="section-heading">二十一位作者 · 策展书目</h2>
+          <span class="mono shelf-count">{topics.length} 位 / {totalWorks} 部</span>
+        </div>
+
+        <ol class="author-index">
+          {topics.map((topic) => (
+            <li class="author-item">
+              <details class="quiet-details">
+                <summary class="author-summary">
+                  <span class="mono author-num">{topic.number}</span>
+                  <span class="author-name">{topic.name}</span>
+                  <span class="author-sub">{topic.subtitle || ''}</span>
+                  <span class="author-count mono">{topic.works?.length || 0}</span>
+                </summary>
+                <div class="author-expand">
+                  {topic.intro && <p class="author-intro">{topic.intro}</p>}
+                  {topic.notes && topic.notes.length > 0 && (
+                    <p class="author-notes">
+                      笔记：{topic.notes.map((n, i) => (
+                        <>
+                          {i > 0 && ' · '}
+                          <a href={n.url}>{n.title}</a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                  {topic.works && topic.works.length > 0 && (
+                    <ul class="author-works">
+                      {topic.works.map((w) => (
+                        <li>
+                          {w.url ? (
+                            <a href={w.url} target="_blank" rel="noopener noreferrer">{w.title}</a>
+                          ) : (
+                            <span>{w.title}</span>
+                          )}
+                          <span class="work-meta mono">
+                            {w.kind || ''}{w.year ? ` · ${w.year}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ol>
+
+        <div class="section-head shelf-subhead">
+          <h2 class="section-heading">精选书目与眉批</h2>
+          <span class="mono shelf-count">{books.length} 本</span>
+        </div>
+
+        <ul class="catalog-list">
+          {books.map((book) => {
+            const related = (book.data.relatedPosts || [])
+              .map((s) => postBySlug.get(s.replace(/^\/+|\/+$/g, '')))
+              .filter((x): x is { title: string; url: string } => Boolean(x));
+            return (
+              <li class="catalog-row">
+                <div class="catalog-head">
+                  <span class="catalog-title">《{book.data.title}》</span>
+                  <span class="catalog-meta">
+                    {book.data.author}
+                    {book.data.year ? ` · ${book.data.year}` : ''}
+                  </span>
+                </div>
+                {book.data.note && <p class="catalog-note">{book.data.note}</p>}
+                {(book.data.readDate || related.length > 0 || book.data.doubanUrl) && (
+                  <p class="catalog-foot">
+                    {book.data.readDate && <span class="mono">{formatDotDate(book.data.readDate)}</span>}
+                    {related.map((r) => (
+                      <a href={r.url}>记：{r.title}</a>
+                    ))}
+                    {book.data.doubanUrl && (
+                      <a href={book.data.doubanUrl} target="_blank" rel="noopener noreferrer">豆瓣</a>
+                    )}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        <div class="douban-drawer" data-douban="books" data-src="/data/douban-books.json">
+          <button type="button" class="douban-trigger" data-douban-btn>展开全部豆瓣读书目录（{booksTotal} 本）→</button>
+          <div class="douban-box" data-douban-box hidden>
+            <input type="text" class="douban-search" placeholder="筛选书名、作者或短评…" data-douban-input />
+            <p class="douban-status mono" data-douban-status></p>
+            <ul class="douban-list" data-douban-list></ul>
+            <button type="button" class="douban-more" data-douban-more hidden>再显示 60 条</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="films" class="shelf-section" data-shelf-panel="films" aria-labelledby="films-heading">
+        <div class="section-head">
+          <h2 id="films-heading" class="section-heading">光影 · 导演分架</h2>
+          <span class="mono shelf-count">精选 {films.length} / 总计 {moviesTotal} 部</span>
+        </div>
+
+        <p class="films-preface">
+          原站 <code>/movies/</code> 单页超过 1 MB。改版后默认轻盈展示导演分架与眉批；全量 {moviesTotal} 部观影目录按需懒加载。
+        </p>
+
+        <div class="director-groups">
+          {filmShelves.map((shelf) => (
+            <div class="director-group">
+              <div class="director-head">
+                <h3 class="director-title">{shelf.title}</h3>
+                <p class="director-sub">{shelf.subtitle}</p>
+              </div>
+
+              <ul class="film-list">
+                {shelf.items.map((film) => {
+                  const related = (film.data.relatedPosts || [])
+                    .map((s) => postBySlug.get(s.replace(/^\/+|\/+$/g, '')))
+                    .filter((x): x is { title: string; url: string } => Boolean(x));
+                  return (
+                    <li class="film-row">
+                      <details class="quiet-details film-details">
+                        <summary class="film-summary">
+                          <span class="film-year mono">{film.data.year}</span>
+                          <span class="film-names">
+                            <span class="film-title">{film.data.title}</span>
+                            {film.data.originalTitle && (
+                              <em class="film-orig"> {film.data.originalTitle}</em>
+                            )}
+                            {film.data.note && (
+                              <span class="film-short">{film.data.note.slice(0, 44)}{film.data.note.length > 44 ? '…' : ''}</span>
+                            )}
+                          </span>
+                          <span class="film-toggle mono" aria-hidden="true">+</span>
+                        </summary>
+                        <div class="film-expand">
+                          <p class="film-meta-line mono">
+                            {film.data.director}
+                            {film.data.runtime ? ` · ${film.data.runtime}` : ''}
+                            {film.data.watchedDate ? ` · 看过 ${formatDotDate(film.data.watchedDate)}` : ''}
+                          </p>
+                          {film.data.quote && (
+                            <blockquote class="film-quote">“{film.data.quote}”</blockquote>
+                          )}
+                          {film.data.note && <p class="film-note">{film.data.note}</p>}
+                          {(related.length > 0 || film.data.doubanUrl) && (
+                            <p class="catalog-foot">
+                              {related.map((r) => (
+                                <a href={r.url}>记：{r.title}</a>
+                              ))}
+                              {film.data.doubanUrl && (
+                                <a href={film.data.doubanUrl} target="_blank" rel="noopener noreferrer">豆瓣</a>
+                              )}
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div class="douban-drawer" data-douban="movies" data-src="/data/douban-movies.json">
+          <button type="button" class="douban-trigger" data-douban-btn>展开全部豆瓣观影目录（{moviesTotal} 部）→</button>
+          <div class="douban-box" data-douban-box hidden>
+            <input type="text" class="douban-search" placeholder="筛选片名、导演或短评…" data-douban-input />
+            <p class="douban-status mono" data-douban-status></p>
+            <ul class="douban-list" data-douban-list></ul>
+            <button type="button" class="douban-more" data-douban-more hidden>再显示 60 条</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const links = document.querySelectorAll('[data-shelf-link]');
+    const updateActive = () => {
+      const hash = window.location.hash === '#films' ? 'films' : 'books';
+      links.forEach((a) => {
+        a.classList.toggle('is-active', a.getAttribute('data-shelf-link') === hash);
+      });
+    };
+    window.addEventListener('hashchange', updateActive);
+    updateActive();
+
+    document.querySelectorAll('[data-douban]').forEach((wrap) => {
+      const btn = wrap.querySelector('[data-douban-btn]');
+      const box = wrap.querySelector('[data-douban-box]');
+      const input = wrap.querySelector('[data-douban-input]');
+      const list = wrap.querySelector('[data-douban-list]');
+      const status = wrap.querySelector('[data-douban-status]');
+      const more = wrap.querySelector('[data-douban-more]');
+      const src = wrap.getAttribute('data-src');
+      let all = null;
+      let filtered = [];
+      let shown = 0;
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      const render = (reset) => {
+        if (reset) { list.innerHTML = ''; shown = 0; }
+        const batch = filtered.slice(shown, shown + 60);
+        const html = batch.map((r) => {
+          const stars = r.star > 0 ? '★'.repeat(Math.min(5, r.star)) : '';
+          return `<li class="douban-row">
+            <span class="douban-date mono">${esc((r.starDate || '').replace(/-/g, '.'))}</span>
+            <div class="douban-copy">
+              <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="douban-title">${esc(r.title)}</a>
+              ${stars ? `<span class="douban-star">${stars}</span>` : ''}
+              ${r.card ? `<p class="douban-card">${esc(r.card)}</p>` : ''}
+              ${r.comment ? `<p class="douban-comment">${esc(r.comment)}</p>` : ''}
+            </div>
+          </li>`;
+        }).join('');
+        list.insertAdjacentHTML('beforeend', html);
+        shown += batch.length;
+        status.textContent = `当前显示 ${shown} / ${filtered.length} 条`;
+        more.hidden = shown >= filtered.length;
+      };
+
+      const apply = () => {
+        const q = (input.value || '').trim().toLowerCase();
+        filtered = q
+          ? all.filter((r) => `${r.title} ${r.card} ${r.comment}`.toLowerCase().includes(q))
+          : all;
+        render(true);
+      };
+
+      btn.addEventListener('click', async () => {
+        if (!box.hidden) { box.hidden = true; return; }
+        box.hidden = false;
+        if (!all) {
+          status.textContent = '载入目录中…';
+          try {
+            const res = await fetch(src);
+            all = await res.json();
+            apply();
+          } catch {
+            status.textContent = '暂时未能载入目录，请稍后重试。';
+          }
+        }
+      });
+      input.addEventListener('input', () => { if (all) apply(); });
+      more.addEventListener('click', () => render(false));
+    });
+  })();
+</script>
+
+<style>
+  .shelf-header { margin-bottom: 42px; }
+  .shelf-header .page-title { margin-top: 10px; }
+  .shelf-lead { margin: 14px 0 0; font-size: 15.5px; line-height: 1.82; color: var(--ink-2); }
+  .shelf-lead code, .films-preface code { font-family: var(--font-mono); font-size: 0.86em; }
+  .shelf-section { scroll-margin-top: 32px; }
+  .shelf-section + .shelf-section { margin-top: 72px; }
+  .shelf-count { font-size: 12px; color: var(--ink-3); }
+  .shelf-subhead { margin-top: 56px; }
+  .author-index { list-style: none; margin: 10px 0 0; padding: 0; }
+  .author-item { border-bottom: 1px solid var(--rule); }
+  .author-summary {
+    display: grid;
+    grid-template-columns: 30px auto minmax(0, 1fr) 28px;
+    gap: 10px;
+    align-items: baseline;
+    padding: 9px 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    cursor: pointer;
+    list-style: none;
+  }
+  .author-num { font-size: 11.5px; color: var(--ink-3); }
+  .author-name { color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .author-sub { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .author-count { font-size: 11.5px; color: var(--ink-3); text-align: right; }
+  .author-expand { padding: 4px 0 18px 40px; }
+  @media (max-width: 560px) { .author-expand { padding-left: 0; } }
+  .author-intro { margin: 0 0 10px; font-size: 14.5px; line-height: 1.78; color: var(--ink-2); }
+  .author-notes { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+  .author-works { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; font-size: 14px; }
+  @media (max-width: 560px) { .author-works { grid-template-columns: 1fr; } }
+  .work-meta { font-size: 11.5px; color: var(--ink-3); margin-left: 6px; }
+  .catalog-list { list-style: none; margin: 4px 0 0; padding: 0; }
+  .catalog-row { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .catalog-row:last-child { border-bottom: 0; }
+  .catalog-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  .catalog-title { font-size: 16.5px; font-weight: 500; color: var(--ink); }
+  .catalog-meta { font-size: 13.5px; color: var(--ink-3); }
+  .catalog-note { margin: 6px 0 0; font-size: 14.5px; line-height: 1.78; color: var(--ink-2); }
+  .catalog-foot { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink-3); }
+  .films-preface { margin: 14px 0 32px; font-size: 15px; line-height: 1.8; color: var(--ink-2); }
+  .director-groups { display: flex; flex-direction: column; gap: 44px; }
+  .director-head { margin-bottom: 10px; }
+  .director-title { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); }
+  .director-sub { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-3); }
+  .film-list { list-style: none; margin: 0; padding: 0; }
+  .film-row { border-bottom: 1px solid var(--rule); }
+  .film-summary { display: grid; grid-template-columns: 48px minmax(0, 1fr) 16px; gap: 14px; align-items: baseline; padding: 13px 0; }
+  .film-year { font-size: 12.5px; color: var(--ink-3); }
+  .film-names { display: block; }
+  .film-title { font-size: 16px; font-weight: 500; color: var(--ink); }
+  .film-orig { font-size: 13.5px; color: var(--ink-3); font-style: italic; }
+  .film-short { display: block; margin-top: 2px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+  .film-toggle { font-size: 14px; color: var(--ink-3); text-align: right; transition: transform var(--dur-fast) var(--ease-quiet); }
+  .film-details[open] .film-toggle { transform: rotate(45deg); color: var(--accent); }
+  .film-details[open] .film-short { display: none; }
+  .film-expand { padding: 0 0 18px 62px; }
+  @media (max-width: 560px) { .film-expand { padding-left: 0; } }
+  .film-meta-line { margin: 0; font-size: 12px; color: var(--ink-3); }
+  .film-quote { margin: 10px 0 0; padding-left: 14px; border-left: 1px solid var(--rule-strong); font-size: 14.5px; line-height: 1.75; color: var(--ink-2); }
+  .film-note { margin: 10px 0 0; font-size: 15px; line-height: 1.82; color: var(--ink); }
+  .douban-drawer { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .douban-trigger, .douban-more {
+    background: none; border: 0; padding: 4px 0; font-family: var(--font-serif); font-size: 14.5px; color: var(--accent-slate); cursor: pointer;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .douban-box { margin-top: 16px; }
+  .douban-search {
+    width: 100%; max-width: 340px; background: transparent; border: 0; border-bottom: 1px solid var(--rule-strong);
+    padding: 6px 0; font-family: var(--font-serif); font-size: 14.5px; color: var(--ink); outline: none;
+  }
+  .douban-search:focus { border-bottom-color: var(--ink); }
+  .douban-status { margin: 10px 0 8px; font-size: 12px; color: var(--ink-3); }
+  .douban-list { list-style: none; margin: 0; padding: 0; }
+  :global(.douban-row) { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  @media (max-width: 560px) { :global(.douban-row) { grid-template-columns: 1fr; } }
+  :global(.douban-date) { font-size: 11.5px; color: var(--ink-3); }
+  :global(.douban-title) { font-size: 15px; font-weight: 500; color: var(--ink); }
+  :global(.douban-star) { margin-left: 8px; font-size: 11.5px; color: var(--accent); letter-spacing: 0.04em; }
+  :global(.douban-card) { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
+  :global(.douban-comment) { margin: 4px 0 0; font-size: 14px; line-height: 1.72; color: var(--ink-2); }
+</style>

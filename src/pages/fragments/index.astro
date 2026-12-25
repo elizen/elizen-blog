@@ -1,0 +1,342 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isPublicEntry, formatMonthDay, formatDotDate, imageDims } from '../../lib/site';
+
+const rawFragments = (await getCollection('fragments'))
+  .filter(isPublicEntry)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const rendered = await Promise.all(
+  rawFragments.map(async (frag) => {
+    const { Content } = await render(frag);
+    return {
+      frag,
+      year: String(frag.data.date.getUTCFullYear()),
+      md: formatMonthDay(frag.data.date),
+      Content,
+    };
+  }),
+);
+
+const years = Array.from(new Set(rendered.map((r) => r.year))).sort((a, b) => Number(b) - Number(a));
+const grouped = years.map((year) => ({
+  year,
+  items: rendered.filter((r) => r.year === year),
+}));
+
+const mediaLabel = (t?: 'film' | 'music' | 'book') =>
+  t === 'music' ? '听歌' : t === 'book' ? '读过' : '观影';
+---
+
+<BaseLayout title="札记" description="日常碎片、影像、链接摘录与书影音短笺。">
+  <div class="frame">
+    <div class="spine">
+      <header class="frag-header" data-pagefind-ignore>
+        <p class="eyebrow">FRAGMENTS · NOTEBOOK</p>
+        <h1 class="page-title">札记</h1>
+        <p class="frag-intro">
+          比文章更短，比随口一说多留一会儿。当前整理公开 <span class="mono">{rendered.length}</span> 则，承接原站 <code>/notes/</code> 与已停用的 <code>bb.elizen.me</code>。
+        </p>
+      </header>
+
+      <div class="frag-years">
+        {grouped.map((group) => (
+          <section class="frag-year-group">
+            <h2 class="frag-year mono">{group.year}</h2>
+            <div class="frag-items">
+              {group.items.map(({ frag, md, Content }) => {
+                const link = frag.data.linkUrl || frag.data.sourceUrl;
+                const kind = frag.data.kind || (
+                  frag.data.images?.length ? 'gallery'
+                    : frag.data.image ? 'photo'
+                    : frag.data.mediaTitle ? 'media'
+                    : frag.data.linkUrl ? 'link'
+                    : 'note'
+                );
+                const dateLabel = formatDotDate(frag.data.date);
+                return (
+                  <article class={`frag-item is-${kind}`} data-pagefind-body>
+                    <time class="frag-date mono" data-pagefind-meta="date">{dateLabel}</time>
+                    <span class="sr-only" data-pagefind-meta="title">{frag.data.title || `札记 · ${group.year}.${md}`}</span>
+
+                    {kind === 'photo' && (
+                      <>
+                        {frag.data.image && (
+                          <figure class="photo-bleed frag-photo-bleed">
+                            <img
+                              src={frag.data.image}
+                              alt={frag.data.imageAlt || ''}
+                              {...imageDims(frag.data.image)}
+                              loading="lazy"
+                              decoding="async"
+                              data-lightbox-img
+                            />
+                            <figcaption class="photo-bleed-cap">
+                              <span class="frag-photo-prose">
+                                <Content />
+                              </span>
+                              <span class="st-date mono">{dateLabel}</span>
+                            </figcaption>
+                          </figure>
+                        )}
+                      </>
+                    )}
+
+                    {kind === 'link' && (
+                      <div class="link-slip">
+                        <span class="link-quote-mark" aria-hidden="true">“</span>
+                        <div class="link-slip-body">
+                          <div class="frag-body prose link-slip-note">
+                            <Content />
+                          </div>
+                          {frag.data.title && (
+                            <p class="link-slip-attrib">
+                              {link ? (
+                                <a href={link} target="_blank" rel="noopener noreferrer">
+                                  {frag.data.title} ↗
+                                </a>
+                              ) : (
+                                <strong>{frag.data.title}</strong>
+                              )}
+                              {frag.data.linkDomain && <span class="mono frag-domain">{frag.data.linkDomain}</span>}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {kind === 'media' && (
+                      <div class={frag.data.mediaPoster ? 'media-with-artifact' : undefined}>
+                        {frag.data.mediaPoster && frag.data.mediaType === 'music' && (
+                          <div class="media-artifact-slot">
+                            <div class="artifact-music">
+                              <span class="artifact-vinyl" aria-hidden="true"></span>
+                              <div class="artifact-sleeve">
+                                <img
+                                  src={frag.data.mediaPoster}
+                                  alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
+                                  {...imageDims(frag.data.mediaPoster)}
+                                  loading="lazy"
+                                  decoding="async"
+                                  class="media-artifact-img"
+                                  data-lightbox-img
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {frag.data.mediaPoster && frag.data.mediaType === 'book' && (
+                          <div class="media-artifact-slot">
+                            <div class="artifact-book">
+                              <img
+                                src={frag.data.mediaPoster}
+                                alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
+                                {...imageDims(frag.data.mediaPoster)}
+                                loading="lazy"
+                                decoding="async"
+                                class="media-artifact-img"
+                                data-lightbox-img
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {frag.data.mediaPoster && frag.data.mediaType !== 'music' && frag.data.mediaType !== 'book' && (
+                          <div class="media-artifact-slot">
+                            <div class="artifact-film">
+                              <img
+                                src={frag.data.mediaPoster}
+                                alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
+                                {...imageDims(frag.data.mediaPoster)}
+                                loading="lazy"
+                                decoding="async"
+                                class="media-artifact-img"
+                                data-lightbox-img
+                              />
+                            </div>
+                          </div>
+                        )}
+                        <div class="media-copy">
+                          {frag.data.mediaTitle && (
+                            <p class="frag-kicker">
+                              <span class="quiet">{mediaLabel(frag.data.mediaType)}</span>
+                              {' · '}
+                              <strong>{frag.data.mediaTitle}</strong>
+                              {frag.data.mediaCreator && <span class="muted"> · {frag.data.mediaCreator}</span>}
+                            </p>
+                          )}
+                          <div class="frag-body prose">
+                            <Content />
+                          </div>
+                          {frag.data.mediaUrl && (
+                            <p class="frag-source">
+                              <a href={frag.data.mediaUrl} target="_blank" rel="noopener noreferrer">
+                                {frag.data.mediaType === 'music' ? '去网易云听这首歌 ↗' : '查看条目 ↗'}
+                              </a>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {kind === 'gallery' && (
+                      <>
+                        {frag.data.title && (
+                          <p class="frag-kicker">
+                            <strong>{frag.data.title}</strong>
+                          </p>
+                        )}
+                        <div class="frag-body prose">
+                          <Content />
+                        </div>
+                        {frag.data.images && frag.data.images.length > 0 && (
+                          <div class="gallery-exhibit frag-gallery" data-gallery={`frag-${frag.id}`}>
+                            {frag.data.images.map((img, idx) => (
+                              <div class="gallery-plate">
+                                <div class="gallery-plate-frame">
+                                  <img
+                                    src={img.src}
+                                    alt={img.alt}
+                                    {...imageDims(img.src)}
+                                    loading="lazy"
+                                    decoding="async"
+                                    data-lightbox-img
+                                  />
+                                </div>
+                                <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {kind === 'note' && (
+                      <div class="note-thread">
+                        {frag.data.title && (
+                          <p class="frag-kicker">
+                            <strong>{frag.data.title}</strong>
+                          </p>
+                        )}
+                        <div class="frag-body prose">
+                          <Content />
+                        </div>
+                        {(frag.data.sourceTitle || frag.data.sourceUrl) && (
+                          <p class="frag-source">
+                            {frag.data.sourceUrl ? (
+                              <a href={frag.data.sourceUrl} target="_blank" rel="noopener noreferrer">
+                                {frag.data.sourceTitle || '来源'}
+                              </a>
+                            ) : (
+                              frag.data.sourceTitle
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .frag-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 36px;
+  }
+  .frag-header .page-title {
+    margin-top: 10px;
+  }
+  .frag-intro {
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .frag-intro code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+  .frag-years {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .frag-year-group {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px 24px;
+    align-items: start;
+  }
+  @media (max-width: 580px) {
+    .frag-year-group {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+  .frag-year {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-3);
+    padding-top: 4px;
+  }
+  .frag-items {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+  .frag-item {
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .frag-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .frag-date {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  .frag-kicker {
+    margin: 0 0 6px;
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .frag-domain {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .frag-photo-bleed {
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+  .frag-photo-prose :global(p) {
+    margin: 0;
+  }
+  .frag-gallery {
+    margin-top: 16px;
+  }
+  .frag-body {
+    font-size: 16px;
+    line-height: 1.88;
+  }
+  .frag-body > :global(* + *) {
+    margin-top: 0.9em;
+  }
+  .frag-source {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+</style>

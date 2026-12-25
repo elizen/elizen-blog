@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import {
+  isPublicEntry,
+  newsletterRouteParam,
+  newsletterUrl,
+  formatZhDate,
+  formatIssue,
+  estimateReading,
+  resolveEchoes,
+  plainExcerpt,
+} from '../../lib/site';
+
+export async function getStaticPaths() {
+  const issues = (await getCollection('newsletter'))
+    .filter(isPublicEntry)
+    .sort((a, b) => b.data.issue - a.data.issue);
+
+  const posts = (await getCollection('posts')).filter(isPublicEntry);
+
+  return issues.map((issue, index) => {
+    const newer = index > 0 ? issues[index - 1] : null;
+    const older = index < issues.length - 1 ? issues[index + 1] : null;
+    return {
+      params: { slug: newsletterRouteParam(issue) },
+      props: {
+        issue,
+        echoes: resolveEchoes(issue.data.echoes || [], posts, issues),
+        prev: older
+          ? { title: `${formatIssue(older.data.issue)} · ${older.data.title}`, url: newsletterUrl(older) }
+          : null,
+        next: newer
+          ? { title: `${formatIssue(newer.data.issue)} · ${newer.data.title}`, url: newsletterUrl(newer) }
+          : null,
+      },
+    };
+  });
+}
+
+const { issue, echoes, prev, next } = Astro.props;
+const { Content } = await render(issue);
+const { wordCount } = estimateReading(issue.body || '');
+const description = issue.data.summary || plainExcerpt(issue.body || '', 150);
+---
+
+<ArticleLayout
+  title={`${formatIssue(issue.data.issue)} · ${issue.data.title}`}
+  description={description}
+  dateLabel={formatZhDate(issue.data.date)}
+  wordCount={wordCount}
+  backHref="/newsletter/"
+  backLabel="《叁拾一周》"
+  echoes={echoes}
+  prev={prev}
+  next={next}
+  showCommentsNote={false}
+  pagefindSection="通讯"
+>
+  <Content />
+</ArticleLayout>

@@ -1,0 +1,50 @@
+<!-- Invisible 2027 Craft: native <dialog> index search, gallery-aware photo lightbox, and theme toggle. -->
+
+<dialog id="site-index-dialog" class="index-dialog" aria-label="站内索引检索">
+  <div class="index-head">
+    <input
+      id="site-index-input"
+      class="index-input"
+      type="text"
+      role="searchbox"
+      placeholder="检索文章、通讯、札记、书影……"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" class="index-close" data-close-index aria-label="关闭检索">Esc</button>
+  </div>
+  <div class="index-results" id="site-index-results">
+    <p class="index-status" id="site-index-status">键入关键词检索全站（快捷键 / 或 ⌘K）</p>
+    <ul class="index-list" id="site-index-list"></ul>
+  </div>
+</dialog>
+
+<dialog id="photo-lightbox" class="lightbox-dialog" aria-label="查看大图">
+  <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="上一张" hidden>←</button>
+  <img id="lightbox-img" class="lightbox-img" alt="" />
+  <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="下一张" hidden>→</button>
+  <div class="lb-foot">
+    <p id="lightbox-caption" class="lightbox-caption" hidden></p>
+    <span id="lb-counter" class="lb-counter mono" hidden></span>
+  </div>
+</dialog>
+
+<script is:inline>
+(()=>{const H=document.documentElement,D=document,$=i=>D.getElementById(i),tb=D.querySelector('[data-toggle-theme]'),sync=()=>{if(tb)tb.textContent=H.getAttribute('data-theme')==='night'?'昼读':'夜读'};sync();tb&&tb.addEventListener('click',()=>{const n=H.getAttribute('data-theme')==='night'?'paper':'night';H.setAttribute('data-theme',n);try{localStorage.setItem('elizen-theme',n)}catch{}sync()});
+const dlg=$('site-index-dialog'),inp=$('site-index-input'),ul=$('site-index-list'),st=$('site-index-status');let pf,pt,fb,tm;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getPF=async()=>{if(pf||pt)return pf;pt=1;try{const m=await import('/pagefind/pagefind.js');if(m?.search){await m.options({excerptLength:24});pf=m}}catch{}return pf};
+const getFB=async()=>{if(fb)return fb;try{const r=await fetch('/search-index.json');if(r.ok)fb=await r.json()}catch{}return fb||[]};
+const draw=r=>{if(!ul||!st)return;st.textContent=r.length?`共找到 ${r.length} 条`:'未找到相关条目。';ul.innerHTML=r.slice(0,14).map(x=>`<li class="index-item"><a href="${esc(x.u)}">${x.m?`<span class="index-item-meta">${esc(x.m)}</span>`:''}<span class="index-item-title">${esc(x.t)}</span>${x.s?`<span class="index-item-snippet">${x.s}</span>`:''}</a></li>`).join('')};
+const run=async q=>{q=q.trim();if(!q){ul&&(ul.innerHTML='');st&&(st.textContent='键入关键词检索全站（快捷键 / 或 ⌘K）');return}st&&(st.textContent='检索中……');const e=await getPF();if(e)try{const rs=await e.search(q),it=await Promise.all(rs.results.slice(0,14).map(x=>x.data()));if(it.length)return draw(it.map(d=>({u:d.url,t:d.meta?.title||d.url,m:d.meta?.date||'',s:d.excerpt||''})))}catch{}const l=q.toLowerCase();draw((await getFB()).filter(x=>`${x.title} ${x.excerpt} ${x.section}`.toLowerCase().includes(l)).map(x=>({u:x.url,t:x.title,m:[x.section,x.date].filter(Boolean).join(' · '),s:esc((x.excerpt||'').slice(0,72))})))};
+const open=()=>{if(!dlg||dlg.open)return;dlg.showModal();inp&&(inp.focus(),inp.select())};
+D.querySelectorAll('[data-open-index]').forEach(el=>el.addEventListener('click',open));
+D.querySelectorAll('[data-close-index]').forEach(el=>el.addEventListener('click',()=>dlg?.close()));
+dlg&&dlg.addEventListener('click',e=>{e.target===dlg&&dlg.close()});
+inp&&inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>run(inp.value),120)});
+const lb=$('photo-lightbox'),li=$('lightbox-img'),lc=$('lightbox-caption'),lp=$('lb-prev'),ln=$('lb-next'),lk=$('lb-counter');let grp=[],idx=0;
+const show=i=>{if(!grp.length)return;idx=(i+grp.length)%grp.length;const im=grp[idx];li.src=im.currentSrc||im.src;li.alt=im.alt||'';const c=im.closest('figure')?.querySelector('figcaption')?.textContent?.trim()||im.alt||'';lc.textContent=c;lc.hidden=!c;const m=grp.length>1;lp.hidden=ln.hidden=lk.hidden=!m;lk.textContent=`${idx+1} / ${grp.length}`};
+if(lb&&li){D.querySelectorAll('.article-figure img,.prose img,[data-lightbox-img]').forEach(im=>im.addEventListener('click',()=>{const g=im.closest('[data-gallery]');grp=g?[...g.querySelectorAll('img')]:[im];show(Math.max(0,grp.indexOf(im)));lb.showModal()}));lp.addEventListener('click',e=>{e.stopPropagation();show(idx-1)});ln.addEventListener('click',e=>{e.stopPropagation();show(idx+1)});lb.addEventListener('click',e=>{if(e.target===lb||e.target===li)lb.close()})}
+D.addEventListener('keydown',e=>{const t=e.target,ed=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);if(e.key==='Escape'&&dlg?.open){e.preventDefault();dlg.close()}else if(lb?.open&&grp.length>1&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();show(idx+(e.key==='ArrowRight'?1:-1))}else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();dlg?.open?dlg.close():open()}else if(e.key==='/'&&!ed&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!lb?.open){e.preventDefault();open()}});
+})();
+</script>

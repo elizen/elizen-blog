@@ -2,8 +2,6 @@ import contextlib
 import csv
 import importlib.util
 import io
-import shutil
-import subprocess
 import tempfile
 import unittest
 from email.message import Message
@@ -114,29 +112,6 @@ class PosterTests(unittest.TestCase):
             sync.update_csv("book", self.root / "missing")
         with csv_path.open(newline="", encoding="utf-8") as source:
             self.assertEqual(next(csv.DictReader(source))["poster"], "")
-
-    @unittest.skipUnless(shutil.which("hugo"), "Hugo is required for template integration")
-    def test_hugo_uses_text_fallback_without_broken_image_reference(self):
-        partial_dir = self.root / "layouts/partials"
-        partial_dir.mkdir(parents=True)
-        shutil.copyfile(ROOT / "themes/ivy/layouts/partials/media-page.html", partial_dir / "media-page.html")
-        (self.root / "config.toml").write_text('baseURL = "https://example.com/"\n', encoding="utf-8")
-        # Render both a present and missing cover for each media kind.
-        template = '''{{ range slice "movies" "books" }}
-{{ $items := slice (slice "1" "Present" "" "" "" "https://example.com" "8" "" "" "" "" "2026-10-21") (slice "2" "Missing" "" "" "" "https://example.com" "8" "" "" "" "" "2026-10-21") }}
-{{ partial "media-page.html" (dict "page" $ "items" $items "kind" "阅读" "english" "READING" "unit" "items" "slug" .) }}
-{{ end }}'''
-        (self.root / "layouts/index.html").write_text(template, encoding="utf-8")
-        for kind in ("movie", "book"):
-            cover = self.root / f"static/images/douban/{kind}/1.jpg"
-            cover.parent.mkdir(parents=True)
-            cover.write_bytes(b"x" * 2048)
-        subprocess.run(["hugo", "--source", str(self.root)], check=True, capture_output=True)
-        html = (self.root / "public/index.html").read_text(encoding="utf-8")
-        for kind in ("movie", "book"):
-            self.assertIn(f'data-src="/images/douban/{kind}/1.jpg"', html)
-            self.assertNotIn(f"/images/douban/{kind}/2.jpg", html)
-        self.assertEqual(html.count('media-cover-fallback"  aria-label="Missing"'), 2)
 
 
 if __name__ == "__main__":

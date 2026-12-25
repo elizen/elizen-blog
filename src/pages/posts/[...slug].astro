@@ -1,0 +1,184 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import {
+  isPublicEntry,
+  postUrl,
+  postRouteParam,
+  formatZhDate,
+  estimateReading,
+  resolveEchoes,
+  plainExcerpt,
+  imageDims,
+} from '../../lib/site';
+
+export async function getStaticPaths() {
+  const allPosts = (await getCollection('posts'))
+    .filter(isPublicEntry)
+    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+  const allNewsletters = (await getCollection('newsletter')).filter(isPublicEntry);
+
+  return allPosts.map((post, index) => {
+    const newer = index > 0 ? allPosts[index - 1] : null;
+    const older = index < allPosts.length - 1 ? allPosts[index + 1] : null;
+
+    return {
+      params: { slug: postRouteParam(post) },
+      props: {
+        post,
+        echoes: resolveEchoes(post.data.echoes || [], allPosts, allNewsletters),
+        prev: older ? { title: older.data.title, url: postUrl(older) } : null,
+        next: newer ? { title: newer.data.title, url: postUrl(newer) } : null,
+      },
+    };
+  });
+}
+
+const { post, echoes, prev, next } = Astro.props;
+const { Content } = await render(post);
+const { wordCount } = estimateReading(post.body || '');
+const description = post.data.description || plainExcerpt(post.body || '', 150);
+const hasGallery = Boolean(post.data.images && post.data.images.length > 0);
+const mediaLabel = post.data.mediaType === 'music' ? '听歌' : post.data.mediaType === 'book' ? '读过' : '观影';
+---
+
+<ArticleLayout
+  title={post.data.title}
+  description={description}
+  dateLabel={formatZhDate(post.data.date)}
+  wordCount={wordCount}
+  backHref="/posts/"
+  backLabel="文字"
+  cover={post.data.cover}
+  coverAlt={post.data.coverAlt}
+  coverCaption={post.data.coverCaption}
+  colophonDate={post.data.colophonDate}
+  echoes={echoes}
+  prev={prev}
+  next={next}
+  showCommentsNote={true}
+  pagefindSection="文字"
+>
+  {post.data.mediaTitle && (
+    <div class={`post-media-meta ${post.data.mediaPoster ? 'media-with-artifact' : ''}`}>
+      {post.data.mediaPoster && post.data.mediaType === 'music' && (
+        <div class="media-artifact-slot">
+          <div class="artifact-music">
+            <span class="artifact-vinyl" aria-hidden="true"></span>
+            <div class="artifact-sleeve">
+              <img
+                src={post.data.mediaPoster}
+                alt={post.data.mediaPosterAlt || post.data.mediaTitle}
+                {...imageDims(post.data.mediaPoster)}
+                loading="lazy"
+                decoding="async"
+                class="media-artifact-img"
+                data-lightbox-img
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      {post.data.mediaPoster && post.data.mediaType === 'book' && (
+        <div class="media-artifact-slot">
+          <div class="artifact-book">
+            <img
+              src={post.data.mediaPoster}
+              alt={post.data.mediaPosterAlt || post.data.mediaTitle}
+              {...imageDims(post.data.mediaPoster)}
+              loading="lazy"
+              decoding="async"
+              class="media-artifact-img"
+              data-lightbox-img
+            />
+          </div>
+        </div>
+      )}
+      {post.data.mediaPoster && post.data.mediaType !== 'music' && post.data.mediaType !== 'book' && (
+        <div class="media-artifact-slot">
+          <div class="artifact-film">
+            <img
+              src={post.data.mediaPoster}
+              alt={post.data.mediaPosterAlt || post.data.mediaTitle}
+              {...imageDims(post.data.mediaPoster)}
+              loading="lazy"
+              decoding="async"
+              class="media-artifact-img"
+              data-lightbox-img
+            />
+          </div>
+        </div>
+      )}
+      <div class="media-copy">
+        <p>
+          <span class="quiet">{mediaLabel}</span>
+          {' · '}
+          <strong>{post.data.mediaTitle}</strong>
+          {post.data.mediaCreator && <span class="muted"> · {post.data.mediaCreator}</span>}
+          {post.data.mediaUrl && (
+            <>
+              {' · '}
+              <a href={post.data.mediaUrl} target="_blank" rel="noopener noreferrer">
+                {post.data.mediaType === 'music' ? '去网易云听这首歌 ↗' : '查看条目 ↗'}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  )}
+
+  {post.data.linkUrl && (
+    <p class="post-link-meta">
+      <a href={post.data.linkUrl} target="_blank" rel="noopener noreferrer">
+        {post.data.linkDomain || post.data.linkUrl} ↗
+      </a>
+    </p>
+  )}
+
+  <Content />
+
+  {hasGallery && post.data.images && (
+    <div class="gallery-exhibit post-gallery" data-gallery={`post-${post.id}`}>
+      {post.data.images.map((img, idx) => (
+        <div class="gallery-plate">
+          <div class="gallery-plate-frame">
+            <img
+              src={img.src}
+              alt={img.alt}
+              {...imageDims(img.src)}
+              loading="lazy"
+              decoding="async"
+              data-lightbox-img
+            />
+          </div>
+          <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>
+        </div>
+      ))}
+    </div>
+  )}
+</ArticleLayout>
+
+<style>
+  .post-media-meta {
+    font-size: 14px;
+    color: var(--ink-2);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .post-media-meta p {
+    margin: 0;
+  }
+  .post-link-meta {
+    font-size: 14px;
+    color: var(--ink-2);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .post-gallery {
+    margin-top: 2.2rem;
+    margin-bottom: 1.4rem;
+  }
+</style>

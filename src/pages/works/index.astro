@@ -1,0 +1,157 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isPublicEntry } from '../../lib/site';
+
+const projects = (await getCollection('projects'))
+  .filter(isPublicEntry)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const statusLabels: Record<string, string> = {
+  active: '维护中',
+  archived: '已归档',
+  'long-term-wip': '长期写作中',
+  'companion-site': '独立站点',
+};
+
+function normalizeWorkHref(href?: string): string | undefined {
+  if (!href) return undefined;
+  if (href === '/cinema/' || href === '/movies/') return '/shelf/#films';
+  if (href === '/library/' || href === '/books/' || href === '/booklist/') return '/shelf/#books';
+  if (href === '/projects/') return '/works/';
+  return href;
+}
+---
+
+<BaseLayout title="造物" description="纸间、私人纪念放映室、李志简史、《螺旋工具箱》与 elizen.me。">
+  <div class="frame" data-pagefind-ignore>
+    <div class="spine">
+      <header class="works-header">
+        <p class="eyebrow">WORKS · 2009–2031</p>
+        <h1 class="page-title">造物</h1>
+        <p class="works-lead">
+          写下来的工具、整理过的档案，和还在慢慢长大的书稿。每一件都为真实的使用与记忆而做。
+        </p>
+      </header>
+
+      <ul class="works-list">
+        {projects.map((p) => (
+          <li class="work-row">
+            <div class="work-meta mono">
+              <span>{p.data.timeframe}</span>
+              <span>{statusLabels[p.data.status] || p.data.status}</span>
+            </div>
+            <div class="work-body">
+              <h2 class="work-title">{p.data.title}</h2>
+              <p class="work-tagline">{p.data.tagline}</p>
+              <p class="work-summary">{p.data.summary}</p>
+              {(p.data.href || p.data.repoUrl) && (
+                <p class="work-links">
+                  {p.data.href && (() => {
+                    const href = normalizeWorkHref(p.data.href) || p.data.href;
+                    return (
+                      <a
+                        href={href}
+                        target={href.startsWith('http') ? '_blank' : undefined}
+                        rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      >
+                        访问
+                      </a>
+                    );
+                  })()}
+                  {p.data.repoUrl && (
+                    <a href={p.data.repoUrl} target="_blank" rel="noopener noreferrer">
+                      源码
+                    </a>
+                  )}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p class="works-foot">
+        原站挂载的历史静态子应用（如 <code>/li-zhi/</code>、<code>/english-game/</code>、<code>/malaysia/</code>、<code>/liuyan-feiyu/</code>）可在部署层独立保留，互不干扰。
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .works-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 10px;
+  }
+  .works-header .page-title {
+    margin-top: 10px;
+  }
+  .works-lead {
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .works-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .work-row {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr);
+    gap: 8px 24px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: start;
+  }
+  @media (max-width: 600px) {
+    .work-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+  .work-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-3);
+    padding-top: 4px;
+  }
+  .work-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .work-tagline {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .work-summary {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .work-links {
+    margin: 10px 0 0;
+    display: flex;
+    gap: 18px;
+    font-size: 13.5px;
+  }
+  .works-foot {
+    margin: 34px 0 0;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--ink-3);
+  }
+  .works-foot code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+</style>

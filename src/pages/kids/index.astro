@@ -1,0 +1,168 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SPIRAL_OUTLINE, isPublicEntry } from '../../lib/site';
+
+const rawKids = (await getCollection('kids'))
+  .filter(isPublicEntry)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const renderedKids = await Promise.all(
+  rawKids.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  }),
+);
+---
+
+<BaseLayout title="孩童" description="《嘟嘟小记》公开摘录与《螺旋工具箱》九章框架。">
+  <div class="frame">
+    <div class="spine">
+      <header class="kids-header" data-pagefind-ignore>
+        <p class="eyebrow">KIDS · 嘟嘟小记</p>
+        <h1 class="page-title">孩童</h1>
+        <p class="kids-lead">
+          旧站 <code>/kids/</code> 上公开记录过的几个小片段。筛除了涉及学校、就医与他人的部分，只留住童言与画笔里的光亮。
+        </p>
+      </header>
+
+      <div class="kids-entries">
+        {renderedKids.map(({ entry, Content }) => (
+          <article class="kids-entry" data-pagefind-body>
+            <div class="kids-entry-head">
+              <h2 class="kids-entry-title">{entry.data.title}</h2>
+              {entry.data.period && <span class="kids-entry-period mono">{entry.data.period}</span>}
+            </div>
+            <div class="prose kids-prose">
+              <Content />
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <hr class="ornament" />
+
+      <section class="spiral-section" aria-labelledby="spiral-heading" data-pagefind-ignore>
+        <p class="eyebrow">2025 — 2031 · 公开框架</p>
+        <h2 id="spiral-heading" class="spiral-title">《螺旋工具箱》</h2>
+        <p class="spiral-lead">
+          一本慢慢写到 2031 年的书。这里只放公开的九章宏观目录，不放初稿正文，留给时间慢慢填满。
+        </p>
+
+        <div class="spiral-parts">
+          {SPIRAL_OUTLINE.map((part) => (
+            <div class="spiral-part">
+              <h3 class="spiral-part-name">{part.part}</h3>
+              <ul class="spiral-chapters">
+                {part.chapters.map((ch) => (
+                  <li>{ch}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .kids-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 40px;
+  }
+  .kids-header .page-title {
+    margin-top: 10px;
+  }
+  .kids-lead {
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .kids-lead code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+  .kids-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+  .kids-entry {
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .kids-entry:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .kids-entry-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .kids-entry-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .kids-entry-period {
+    font-size: 12px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .kids-prose {
+    font-size: 16.5px;
+    line-height: 1.9;
+  }
+  .spiral-section {
+    padding-top: 4px;
+  }
+  .spiral-title {
+    margin: 10px 0 0;
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .spiral-lead {
+    margin: 12px 0 0;
+    font-size: 15.5px;
+    line-height: 1.82;
+    color: var(--ink-2);
+  }
+  .spiral-parts {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 32px;
+  }
+  @media (max-width: 640px) {
+    .spiral-parts {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+  }
+  .spiral-part-name {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .spiral-chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+</style>
