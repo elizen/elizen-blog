@@ -84,6 +84,10 @@
 }
 
 .header-inner {
+  width: 100%;
+  max-width: var(--measure-prose);
+  margin-left: auto;
+  margin-right: auto;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -162,6 +166,10 @@
 }
 
 .footer-inner {
+  width: 100%;
+  max-width: var(--measure-prose);
+  margin-left: auto;
+  margin-right: auto;
   border-top: 1px solid var(--rule);
   padding-top: 22px;
   display: flex;
@@ -260,6 +268,7 @@
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink-3);
+  text-align: left;
 }
 
 /* =====================================================================
@@ -382,29 +391,37 @@
 /* 3. link — 「大引号摘批笺」 */
 .link-slip {
   position: relative;
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 0 10px;
-  align-items: start;
-}
-
-@media (max-width: 560px) {
-  .link-slip {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 0 8px;
-  }
+  display: block;
 }
 
 .link-quote-mark {
+  position: absolute;
+  left: -24px;
+  top: -6px;
   font-family: 'Newsreader', Georgia, serif;
-  font-size: clamp(56px, 6vw, 64px);
-  line-height: 0.82;
+  font-size: 52px;
+  line-height: 0.85;
   font-weight: 400;
   color: var(--accent);
   opacity: 0.28;
   user-select: none;
   pointer-events: none;
-  transform: translateY(-2px);
+}
+
+@media (max-width: 560px) {
+  .link-slip {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 0 8px;
+    align-items: start;
+  }
+
+  .link-quote-mark {
+    position: static;
+    font-size: 46px;
+    line-height: 0.82;
+    transform: translateY(-2px);
+  }
 }
 
 .link-slip-body {
@@ -416,6 +433,9 @@
   font-size: 15.5px;
   line-height: 1.86;
   color: var(--ink);
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
 }
 
 .link-slip-attrib {
@@ -667,8 +687,8 @@
 
 .entry-row {
   display: grid;
-  grid-template-columns: 98px minmax(0, 1fr);
-  gap: 4px 22px;
+  grid-template-columns: 94px minmax(0, 1fr);
+  gap: 4px 20px;
   padding: 15px 0;
   align-items: baseline;
 }
@@ -701,6 +721,9 @@
   font-size: 14.5px;
   line-height: 1.72;
   color: var(--ink-2);
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 560px) {

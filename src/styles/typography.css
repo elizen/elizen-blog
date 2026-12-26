@@ -33,7 +33,6 @@ body {
   text-autospace: normal;
   background-color: var(--paper);
   color: var(--ink);
-  text-wrap: pretty;
   hanging-punctuation: allow-end;
 }
 
@@ -122,6 +121,7 @@ h4 {
   color: var(--ink);
   line-height: 1.38;
   letter-spacing: -0.015em;
+  text-align: left;
   text-wrap: balance;
 }
 
@@ -167,6 +167,9 @@ h4 {
 
 .prose p {
   margin: 0;
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
 }
 
 .prose a {
@@ -203,6 +206,12 @@ h4 {
   padding-left: 1.4em;
 }
 
+.prose li {
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
+}
+
 .prose li + li {
   margin-top: 0.45em;
 }
@@ -222,11 +231,18 @@ h4 {
   margin-top: 0.8em;
 }
 
+.prose blockquote p {
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
+}
+
 .prose code {
   font-family: var(--font-mono);
   font-size: 0.86em;
   background-color: var(--paper-tint);
   padding: 1px 5px;
+  text-align: left;
 }
 
 .prose pre {
@@ -239,6 +255,7 @@ h4 {
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.7;
+  text-align: left;
 }
 
 .prose pre code {
@@ -321,6 +338,9 @@ h4 {
 
 .epigraph p {
   margin: 0;
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
 }
 
 .epigraph cite {

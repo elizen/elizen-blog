@@ -318,18 +318,39 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
     color: var(--ink-3);
   }
   .frag-photo-bleed {
-    margin-top: 8px;
-    margin-bottom: 8px;
+    width: 100%;
+    margin: 8px 0;
+    transform: none;
   }
   .frag-photo-prose :global(p) {
     margin: 0;
+    text-align: left;
   }
   .frag-gallery {
-    margin-top: 16px;
+    width: 100%;
+    margin: 16px 0 0;
+    transform: none;
+  }
+  .frag-item.is-link .link-slip {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 0 8px;
+    align-items: start;
+  }
+  .frag-item.is-link .link-quote-mark {
+    position: static;
+    font-size: 46px;
+    line-height: 0.82;
+    transform: translateY(-2px);
   }
   .frag-body {
     font-size: 16px;
     line-height: 1.88;
+  }
+  .frag-body :global(p) {
+    text-align: justify;
+    text-justify: inter-ideograph;
+    overflow-wrap: break-word;
   }
   .frag-body > :global(* + *) {
     margin-top: 0.9em;

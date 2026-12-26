@@ -1,5 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseCsv } from './data/douban-movies.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   SITE_META,
@@ -50,6 +53,11 @@ const newsletters = (await getCollection('newsletter'))
   .sort((a, b) => b.data.issue - a.data.issue);
 
 const latestNewsletter = newsletters[0];
+
+const booksCsvPath = path.resolve(process.cwd(), 'data/douban/book.csv');
+const moviesCsvPath = path.resolve(process.cwd(), 'data/douban/movie.csv');
+const booksTotal = fs.existsSync(booksCsvPath) ? parseCsv(fs.readFileSync(booksCsvPath, 'utf8')).length : 0;
+const moviesTotal = fs.existsSync(moviesCsvPath) ? parseCsv(fs.readFileSync(moviesCsvPath, 'utf8')).length : 0;
 
 const allItems: StreamItem[] = [
   ...posts.map((p): StreamItem => {
@@ -104,52 +112,46 @@ const allItems: StreamItem[] = [
   }),
 ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
-// Curate a balanced ~14-item stream guaranteeing all 6 native kinds & all 3 physical media artifacts shine
+// Always surface the 6 newest items strictly by date descending so fresh local/Zhijian
+// publications immediately appear at the top, then ensure every kind (and media subtype)
+// is represented up to 14 items total.
 const picked = new Set<string>();
-const pinnedMediaIds = [
-  'frag-20261224-media-film-juror2',
-  'frag-20211208-media-book-zhang-wang',
-  'frag-20210831-media-music-guokeyu',
-];
+const MAX_STREAM = 14;
 
-const quotas: Record<Kind, number> = {
-  essay: 3,
-  gallery: 2,
-  photo: 2,
-  note: 2,
-  link: 2,
-  media: 3,
-};
+for (const item of allItems.slice(0, 6)) {
+  picked.add(item.id);
+}
 
-for (const kind of Object.keys(quotas) as Kind[]) {
+const neededKinds: Kind[] = ['essay', 'gallery', 'photo', 'note', 'link', 'media'];
+for (const kind of neededKinds) {
+  if (picked.size >= MAX_STREAM) break;
   if (kind === 'media') {
-    for (const pinId of pinnedMediaIds) {
-      const match = allItems.find((i) => i.rawId === pinId);
-      if (match) picked.add(match.id);
-    }
-    const mediaPool = allItems
-      .filter((i) => i.kind === 'media')
-      .sort((a, b) => Number(b.featured) - Number(a.featured) || b.date.getTime() - a.date.getTime());
-    for (const mt of ['film', 'music', 'book'] as const) {
-      if (!allItems.some((i) => picked.has(i.id) && i.kind === 'media' && i.mediaType === mt)) {
-        const first = mediaPool.find((i) => i.mediaType === mt && !picked.has(i.id));
-        if (first) picked.add(first.id);
+    for (const mt of ['film', 'book', 'music'] as const) {
+      if (picked.size >= MAX_STREAM) break;
+      const already = allItems.some((i) => picked.has(i.id) && i.kind === 'media' && i.mediaType === mt);
+      if (!already) {
+        const newest = allItems.find((i) => !picked.has(i.id) && i.kind === 'media' && i.mediaType === mt);
+        if (newest) picked.add(newest.id);
       }
     }
     continue;
   }
-  const candidates = allItems
-    .filter((i) => i.kind === kind)
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || b.date.getTime() - a.date.getTime());
-  for (const item of candidates.slice(0, quotas[kind])) {
-    picked.add(item.id);
+  const already = allItems.some((i) => picked.has(i.id) && i.kind === kind);
+  if (!already) {
+    const newest = allItems.find((i) => !picked.has(i.id) && i.kind === kind);
+    if (newest) picked.add(newest.id);
   }
+}
+
+for (const item of allItems) {
+  if (picked.size >= MAX_STREAM) break;
+  if (!picked.has(item.id)) picked.add(item.id);
 }
 
 const streamItems = allItems
   .filter((i) => picked.has(i.id))
   .sort((a, b) => b.date.getTime() - a.date.getTime())
-  .slice(0, 14);
+  .slice(0, MAX_STREAM);
 
 const filterTabs = [
   { key: 'all', label: '全部' },
@@ -240,16 +242,18 @@ function filterGroup(k: Kind): string {
               )}
 
               {item.kind === 'gallery' && (
-                <div class="st-gallery">
-                  <div class="st-meta-line">
+                <div class="st-gallery-wrap">
+                  <div class="st-gallery-head">
                     <span class="st-date mono">{item.dateLabel}</span>
-                    {item.title && (
-                      item.url
-                        ? <a href={item.url} class="st-kicker-link">{item.title}</a>
-                        : <span class="st-kicker">{item.title}</span>
-                    )}
+                    <div>
+                      {item.title && (
+                        item.url
+                          ? <a href={item.url} class="st-kicker-link">{item.title}</a>
+                          : <span class="st-kicker">{item.title}</span>
+                      )}
+                      {item.text && <p class="st-body">{item.text}</p>}
+                    </div>
                   </div>
-                  {item.text && <p class="st-body">{item.text}</p>}
                   {item.images && item.images.length > 0 && (
                     <div class="gallery-exhibit" data-gallery={item.id}>
                       {item.images.map((img, idx) => (
@@ -292,9 +296,11 @@ function filterGroup(k: Kind): string {
               )}
 
               {item.kind === 'note' && (
-                <div class="st-note note-thread">
+                <div class="st-note">
                   <span class="st-date mono">{item.dateLabel}</span>
-                  <p class="st-note-text">{item.text}</p>
+                  <div class="note-thread">
+                    <p class="st-note-text">{item.text}</p>
+                  </div>
                 </div>
               )}
 
@@ -430,7 +436,7 @@ function filterGroup(k: Kind): string {
             );
           })()}
           <p class="drawer-meta">
-            <a href="/newsletter/">全部 42 期书信归档 →</a>
+            <a href="/newsletter/">全部 {newsletters.length} 期书信归档 →</a>
           </p>
         </div>
 
@@ -460,7 +466,7 @@ function filterGroup(k: Kind): string {
         <div class="drawer-block">
           <h2 class="section-heading">书影、孩童与造物</h2>
           <p class="drawer-copy">
-            <a href="/shelf/">书影</a>：21 位作者的 72 部阅读路径，与每日同步的豆瓣书（248）影（861）全量目录。
+            <a href="/shelf/">书影</a>：21 位作者的 72 部阅读路径，与每日同步的豆瓣书（{booksTotal}）影（{moviesTotal}）全量目录。
           </p>
           <p class="drawer-copy">
             <a href="/kids/">孩童</a>：《嘟嘟小记》公开摘录，以及慢写至 2031 年的《螺旋工具箱》九章框架。
@@ -494,6 +500,9 @@ function filterGroup(k: Kind): string {
     font-size: 16.5px;
     line-height: 1.84;
     color: var(--ink-2);
+    text-align: justify;
+    text-justify: inter-ideograph;
+    overflow-wrap: break-word;
   }
   .home-mural {
     margin: 42px auto 0;
@@ -554,6 +563,8 @@ function filterGroup(k: Kind): string {
     border-bottom: 0;
   }
   .st-essay,
+  .st-gallery-head,
+  .st-note,
   .st-link-grid,
   .st-media {
     display: grid;
@@ -561,11 +572,15 @@ function filterGroup(k: Kind): string {
     gap: 4px 20px;
     align-items: baseline;
   }
+  .st-gallery-head,
+  .st-note,
   .st-media {
     align-items: start;
   }
   @media (max-width: 560px) {
     .st-essay,
+    .st-gallery-head,
+    .st-note,
     .st-link-grid,
     .st-media {
       grid-template-columns: 1fr;
@@ -596,6 +611,16 @@ function filterGroup(k: Kind): string {
     font-size: 14.5px;
     line-height: 1.82;
     color: var(--ink-2);
+    text-align: justify;
+    text-justify: inter-ideograph;
+    overflow-wrap: break-word;
+  }
+  .st-gallery-head .st-kicker + .st-body,
+  .st-gallery-head .st-kicker-link + .st-body {
+    margin-top: 5px;
+  }
+  .st-gallery-head .st-body:first-child {
+    margin-top: 0;
   }
   .st-meta-line {
     display: flex;
@@ -617,10 +642,13 @@ function filterGroup(k: Kind): string {
     }
   }
   .st-note-text {
-    margin: 3px 0 0;
+    margin: 0;
     font-size: 15.5px;
     line-height: 1.88;
     color: var(--ink);
+    text-align: justify;
+    text-justify: inter-ideograph;
+    overflow-wrap: break-word;
   }
   .st-arrow {
     font-size: 0.85em;
@@ -684,6 +712,9 @@ function filterGroup(k: Kind): string {
     font-size: 15px;
     line-height: 1.82;
     color: var(--ink-2);
+    text-align: justify;
+    text-justify: inter-ideograph;
+    overflow-wrap: break-word;
   }
   .drawer-copy code {
     font-family: var(--font-mono);
