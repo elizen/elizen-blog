@@ -35,6 +35,14 @@ jobs:
       - name: Test Douban cover handling
         run: python3 -m unittest discover -s .github/tests -v
 
+      - name: Restore Douban poster cache
+        uses: actions/cache@v4
+        with:
+          path: static/images/douban
+          key: douban-posters-${{ hashFiles('data/douban/*.csv') }}
+          restore-keys: |
+            douban-posters-
+
       - name: Cache Douban posters
         run: python3 .github/cache-douban-posters.py
 

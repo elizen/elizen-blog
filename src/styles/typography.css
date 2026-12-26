@@ -1,13 +1,50 @@
+/* Subset local Latin fonts (~41.6 KB total across all weights) */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/newsreader-400.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A9, U+00B7, U+2018-201D, U+2026, U+2190, U+2192, U+2197;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/newsreader-400-italic.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A9, U+00B7, U+2018-201D, U+2026, U+2190, U+2192, U+2197;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/newsreader-500.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A9, U+00B7, U+2018-201D, U+2026, U+2190, U+2192, U+2197;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A9, U+00B7;
+}
+
 /* Keep Chinese em-dash (——) and ellipsis (……) strictly in a CJK serif font
  * BEFORE Newsreader so two consecutive glyphs connect seamlessly.
  */
 @font-face {
   font-family: 'ElizenCJKDash';
   src:
-    local('Noto Serif SC'),
+    local('Songti SC'),
     local('Source Han Serif SC'),
     local('Noto Serif CJK SC'),
-    local('Songti SC'),
+    local('Noto Serif SC'),
     local('STSong'),
     local('SimSun');
   unicode-range: U+2014, U+2015, U+2026;

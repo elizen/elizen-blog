@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import Picture from '../../components/Picture.astro';
 import {
   isPublicEntry,
   postUrl,
@@ -9,7 +10,6 @@ import {
   estimateReading,
   resolveEchoes,
   plainExcerpt,
-  imageDims,
 } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -67,14 +67,13 @@ const mediaLabel = post.data.mediaType === 'music' ? '听歌' : post.data.mediaT
           <div class="artifact-music">
             <span class="artifact-vinyl" aria-hidden="true"></span>
             <div class="artifact-sleeve">
-              <img
+              <Picture
                 src={post.data.mediaPoster}
                 alt={post.data.mediaPosterAlt || post.data.mediaTitle}
-                {...imageDims(post.data.mediaPoster)}
                 loading="lazy"
                 decoding="async"
                 class="media-artifact-img"
-                data-lightbox-img
+                dataLightbox
               />
             </div>
           </div>
@@ -83,14 +82,13 @@ const mediaLabel = post.data.mediaType === 'music' ? '听歌' : post.data.mediaT
       {post.data.mediaPoster && post.data.mediaType === 'book' && (
         <div class="media-artifact-slot">
           <div class="artifact-book">
-            <img
+            <Picture
               src={post.data.mediaPoster}
               alt={post.data.mediaPosterAlt || post.data.mediaTitle}
-              {...imageDims(post.data.mediaPoster)}
               loading="lazy"
               decoding="async"
               class="media-artifact-img"
-              data-lightbox-img
+              dataLightbox
             />
           </div>
         </div>
@@ -98,14 +96,13 @@ const mediaLabel = post.data.mediaType === 'music' ? '听歌' : post.data.mediaT
       {post.data.mediaPoster && post.data.mediaType !== 'music' && post.data.mediaType !== 'book' && (
         <div class="media-artifact-slot">
           <div class="artifact-film">
-            <img
+            <Picture
               src={post.data.mediaPoster}
               alt={post.data.mediaPosterAlt || post.data.mediaTitle}
-              {...imageDims(post.data.mediaPoster)}
               loading="lazy"
               decoding="async"
               class="media-artifact-img"
-              data-lightbox-img
+              dataLightbox
             />
           </div>
         </div>
@@ -144,13 +141,12 @@ const mediaLabel = post.data.mediaType === 'music' ? '听歌' : post.data.mediaT
       {post.data.images.map((img, idx) => (
         <div class="gallery-plate">
           <div class="gallery-plate-frame">
-            <img
+            <Picture
               src={img.src}
               alt={img.alt}
-              {...imageDims(img.src)}
               loading="lazy"
               decoding="async"
-              data-lightbox-img
+              dataLightbox
             />
           </div>
           <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>

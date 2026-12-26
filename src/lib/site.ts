@@ -278,6 +278,58 @@ export function imageDims(src?: string): { width?: number; height?: number } {
   return IMAGE_DIMS[src] || {};
 }
 
+export interface ImageVariantSpec {
+  avifSrcset?: string;
+  webpSrcset?: string;
+  sizes?: string;
+}
+
+export const IMAGE_VARIANTS: Record<string, ImageVariantSpec> = {
+  '/images/home-mural.webp': {
+    avifSrcset: '/images/home-mural-760.avif 760w, /images/home-mural-1520.avif 1520w',
+    webpSrcset: '/images/home-mural-760.webp 760w, /images/home-mural.webp 1520w',
+    sizes: '(max-width: 760px) calc(100vw - 40px), 760px',
+  },
+  '/images/wormhole-dudu.webp': {
+    avifSrcset: '/images/wormhole-dudu-760.avif 760w, /images/wormhole-dudu-960.avif 960w',
+    webpSrcset: '/images/wormhole-dudu-760.webp 760w, /images/wormhole-dudu.webp 960w',
+    sizes: '(max-width: 760px) calc(100vw - 40px), 760px',
+  },
+  '/images/photo/living-elsewhere-walk.webp': {
+    avifSrcset: '/images/photo/living-elsewhere-walk.avif 880w',
+    sizes: '(max-width: 640px) calc(100vw - 40px), 880px',
+  },
+  '/images/gallery/baiwangshan-01.webp': {
+    avifSrcset: '/images/gallery/baiwangshan-01.avif 480w',
+    sizes: '(max-width: 640px) 32vw, 280px',
+  },
+  '/images/gallery/baiwangshan-02.webp': {
+    avifSrcset: '/images/gallery/baiwangshan-02.avif 480w',
+    sizes: '(max-width: 640px) 32vw, 280px',
+  },
+  '/images/gallery/baiwangshan-03.webp': {
+    avifSrcset: '/images/gallery/baiwangshan-03.avif 480w',
+    sizes: '(max-width: 640px) 32vw, 280px',
+  },
+  '/images/media/poster-juror2.webp': {
+    avifSrcset: '/images/media/poster-juror2.avif 1x',
+  },
+  '/images/media/poster-severance.webp': {
+    avifSrcset: '/images/media/poster-severance.avif 1x',
+  },
+  '/images/media/cover-zhang-wang.webp': {
+    avifSrcset: '/images/media/cover-zhang-wang.avif 1x',
+  },
+  '/images/media/album-guokeyu.webp': {
+    avifSrcset: '/images/media/album-guokeyu.avif 1x',
+  },
+};
+
+export function imageVariants(src?: string): ImageVariantSpec | null {
+  if (!src) return null;
+  return IMAGE_VARIANTS[src] || null;
+}
+
 /** Public macro outline of 《螺旋工具箱》 (2031 target, NO private drafts) */
 export const SPIRAL_OUTLINE = [
   { part: '认识', chapters: ['第一章 · 认识你自己', '第二章 · 认识他人', '第三章 · 认识社会'] },

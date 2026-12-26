@@ -1,11 +1,4 @@
 ---
-import '@fontsource/newsreader/latin-400.css';
-import '@fontsource/newsreader/latin-400-italic.css';
-import '@fontsource/newsreader/latin-500.css';
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-500.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
-import '@fontsource/ibm-plex-mono/latin-500.css';
 import '../styles/tokens.css';
 import '../styles/typography.css';
 import '../styles/layout.css';
@@ -13,7 +6,7 @@ import '../styles/layout.css';
 import Masthead from '../components/Masthead.astro';
 import Footer from '../components/Footer.astro';
 import InvisibleCraft from '../components/InvisibleCraft.astro';
-import { SITE_META } from '../lib/site';
+import { SITE_META, imageVariants } from '../lib/site';
 
 interface Props {
   title?: string;
@@ -36,6 +29,7 @@ const {
 const fullTitle = title ? `${title} — ${SITE_META.title}` : `${SITE_META.title} — ${SITE_META.tagline}`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE_META.url).toString();
 const absoluteOg = ogImage.startsWith('http') ? ogImage : new URL(ogImage, SITE_META.url).toString();
+const preloadVariants = preloadImage ? imageVariants(preloadImage) : null;
 ---
 
 <!doctype html>
@@ -51,20 +45,23 @@ const absoluteOg = ogImage.startsWith('http') ? ogImage : new URL(ogImage, SITE_
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE_META.title} RSS`} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    {preloadImage && (
-      <link rel="preload" as="image" href={preloadImage} type="image/webp" fetchpriority="high" />
-    )}
 
-    <!-- Progressive post-load CJK serif pairing (zero Slow-4G LCP contention, display=optional avoids swap CLS) -->
-    <noscript>
+    <!-- Tiny subset local Latin fonts (~16.8 KB total preloaded) -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-400.woff2" crossorigin />
+
+    {preloadImage && preloadVariants?.avifSrcset ? (
       <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500&display=optional"
+        rel="preload"
+        as="image"
+        type="image/avif"
+        imagesrcset={preloadVariants.avifSrcset}
+        imagesizes={preloadVariants.sizes}
+        fetchpriority="high"
       />
-    </noscript>
-    <script is:inline>
-      window.addEventListener('load',()=>{const l=()=>{const e=document.createElement('link');e.rel='stylesheet';e.href='https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500&display=optional';document.head.appendChild(e)};'requestIdleCallback'in window?requestIdleCallback(l,{timeout:2000}):setTimeout(l,1500)},{once:true});
-    </script>
+    ) : preloadImage ? (
+      <link rel="preload" as="image" href={preloadImage} type="image/webp" fetchpriority="high" />
+    ) : null}
 
     <meta property="og:site_name" content={SITE_META.title} />
     <meta property="og:type" content={ogType} />
@@ -87,6 +84,10 @@ const absoluteOg = ogImage.startsWith('http') ? ogImage : new URL(ogImage, SITE_
         }
       } catch {}
     </script>
+
+    <script type="speculationrules" is:inline>
+      {"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/rss.xml","/index.xml","/sitemap*","/data/*","/images/*","/fonts/*","/pagefind/*","/english-game/*","/li-zhi/*","/malaysia/*","/apps/*","/liuyan-feiyu/*","/sw.js"]}}]},"eagerness":"moderate"}]}
+    </script>
   </head>
   <body>
     <a href="#main-content" class="skip-link">跳至正文</a>
@@ -98,5 +99,8 @@ const absoluteOg = ogImage.startsWith('http') ? ogImage : new URL(ogImage, SITE_
       <Footer />
     </div>
     <InvisibleCraft />
+    <script is:inline>
+      if('serviceWorker'in navigator){window.addEventListener('load',()=>{const r=()=>navigator.serviceWorker.register('/sw.js').catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(r,{timeout:2500}):setTimeout(r,1500)},{once:true})}
+    </script>
   </body>
 </html>

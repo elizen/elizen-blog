@@ -1,7 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { isPublicEntry, formatMonthDay, formatDotDate, imageDims } from '../../lib/site';
+import Picture from '../../components/Picture.astro';
+import { isPublicEntry, formatMonthDay, formatDotDate } from '../../lib/site';
 
 const rawFragments = (await getCollection('fragments'))
   .filter(isPublicEntry)
@@ -64,13 +65,12 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
                       <>
                         {frag.data.image && (
                           <figure class="photo-bleed frag-photo-bleed">
-                            <img
+                            <Picture
                               src={frag.data.image}
                               alt={frag.data.imageAlt || ''}
-                              {...imageDims(frag.data.image)}
                               loading="lazy"
                               decoding="async"
-                              data-lightbox-img
+                              dataLightbox
                             />
                             <figcaption class="photo-bleed-cap">
                               <span class="frag-photo-prose">
@@ -113,14 +113,13 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
                             <div class="artifact-music">
                               <span class="artifact-vinyl" aria-hidden="true"></span>
                               <div class="artifact-sleeve">
-                                <img
+                                <Picture
                                   src={frag.data.mediaPoster}
                                   alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
-                                  {...imageDims(frag.data.mediaPoster)}
                                   loading="lazy"
                                   decoding="async"
                                   class="media-artifact-img"
-                                  data-lightbox-img
+                                  dataLightbox
                                 />
                               </div>
                             </div>
@@ -129,14 +128,13 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
                         {frag.data.mediaPoster && frag.data.mediaType === 'book' && (
                           <div class="media-artifact-slot">
                             <div class="artifact-book">
-                              <img
+                              <Picture
                                 src={frag.data.mediaPoster}
                                 alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
-                                {...imageDims(frag.data.mediaPoster)}
                                 loading="lazy"
                                 decoding="async"
                                 class="media-artifact-img"
-                                data-lightbox-img
+                                dataLightbox
                               />
                             </div>
                           </div>
@@ -144,14 +142,13 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
                         {frag.data.mediaPoster && frag.data.mediaType !== 'music' && frag.data.mediaType !== 'book' && (
                           <div class="media-artifact-slot">
                             <div class="artifact-film">
-                              <img
+                              <Picture
                                 src={frag.data.mediaPoster}
                                 alt={frag.data.mediaPosterAlt || frag.data.mediaTitle || ''}
-                                {...imageDims(frag.data.mediaPoster)}
                                 loading="lazy"
                                 decoding="async"
                                 class="media-artifact-img"
-                                data-lightbox-img
+                                dataLightbox
                               />
                             </div>
                           </div>
@@ -194,13 +191,12 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
                             {frag.data.images.map((img, idx) => (
                               <div class="gallery-plate">
                                 <div class="gallery-plate-frame">
-                                  <img
+                                  <Picture
                                     src={img.src}
                                     alt={img.alt}
-                                    {...imageDims(img.src)}
                                     loading="lazy"
                                     decoding="async"
-                                    data-lightbox-img
+                                    dataLightbox
                                   />
                                 </div>
                                 <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>
@@ -274,6 +270,8 @@ const mediaLabel = (t?: 'film' | 'music' | 'book') =>
     grid-template-columns: 76px minmax(0, 1fr);
     gap: 12px 24px;
     align-items: start;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 600px;
   }
   @media (max-width: 580px) {
     .frag-year-group {

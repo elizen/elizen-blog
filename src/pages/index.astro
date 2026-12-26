@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseCsv } from './data/douban-movies.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Picture from '../components/Picture.astro';
 import {
   SITE_META,
   isPublicEntry,
@@ -12,7 +13,6 @@ import {
   formatDotDate,
   formatIssue,
   plainExcerpt,
-  imageDims,
 } from '../lib/site';
 
 type Kind = 'essay' | 'gallery' | 'photo' | 'note' | 'link' | 'media';
@@ -189,11 +189,11 @@ function filterGroup(k: Kind): string {
     </section>
 
     <figure class="article-figure home-mural">
-      <img
+      <Picture
         src="/images/home-mural.webp"
         alt="阳光下的高塔壁画与推车前行的身影"
-        width="1520"
-        height="612"
+        width={1520}
+        height={612}
         loading="eager"
         fetchpriority="high"
         decoding="sync"
@@ -259,13 +259,12 @@ function filterGroup(k: Kind): string {
                       {item.images.map((img, idx) => (
                         <div class="gallery-plate">
                           <div class="gallery-plate-frame">
-                            <img
+                            <Picture
                               src={img.src}
                               alt={img.alt}
-                              {...imageDims(img.src)}
                               loading="lazy"
                               decoding="async"
-                              data-lightbox-img
+                              dataLightbox
                             />
                           </div>
                           <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>
@@ -279,13 +278,12 @@ function filterGroup(k: Kind): string {
               {item.kind === 'photo' && (
                 <figure class="photo-bleed">
                   {item.image && (
-                    <img
+                    <Picture
                       src={item.image}
                       alt={item.imageAlt || item.text}
-                      {...imageDims(item.image)}
                       loading="lazy"
                       decoding="async"
-                      data-lightbox-img
+                      dataLightbox
                     />
                   )}
                   <figcaption class="photo-bleed-cap">
@@ -335,14 +333,13 @@ function filterGroup(k: Kind): string {
                         <div class="artifact-music">
                           <span class="artifact-vinyl" aria-hidden="true"></span>
                           <div class="artifact-sleeve">
-                            <img
+                            <Picture
                               src={item.mediaPoster}
                               alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                              {...imageDims(item.mediaPoster)}
                               loading="lazy"
                               decoding="async"
                               class="media-artifact-img"
-                              data-lightbox-img
+                              dataLightbox
                             />
                           </div>
                         </div>
@@ -351,14 +348,13 @@ function filterGroup(k: Kind): string {
                     {item.mediaPoster && item.mediaType === 'book' && (
                       <div class="media-artifact-slot">
                         <div class="artifact-book">
-                          <img
+                          <Picture
                             src={item.mediaPoster}
                             alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                            {...imageDims(item.mediaPoster)}
                             loading="lazy"
                             decoding="async"
                             class="media-artifact-img"
-                            data-lightbox-img
+                            dataLightbox
                           />
                         </div>
                       </div>
@@ -366,14 +362,13 @@ function filterGroup(k: Kind): string {
                     {item.mediaPoster && item.mediaType !== 'music' && item.mediaType !== 'book' && (
                       <div class="media-artifact-slot">
                         <div class="artifact-film">
-                          <img
+                          <Picture
                             src={item.mediaPoster}
                             alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                            {...imageDims(item.mediaPoster)}
                             loading="lazy"
                             decoding="async"
                             class="media-artifact-img"
-                            data-lightbox-img
+                            dataLightbox
                           />
                         </div>
                       </div>

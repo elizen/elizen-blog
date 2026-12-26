@@ -1,7 +1,8 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Echoes from '../components/Echoes.astro';
-import { imageDims, type ResolvedEcho } from '../lib/site';
+import Picture from '../components/Picture.astro';
+import type { ResolvedEcho } from '../lib/site';
 
 interface NavLink {
   title: string;
@@ -66,10 +67,9 @@ const {
 
     {cover && (
       <figure class="article-figure">
-        <img
+        <Picture
           src={cover}
           alt={coverAlt || title}
-          {...imageDims(cover)}
           loading="eager"
           fetchpriority="high"
           decoding="async"
@@ -132,7 +132,7 @@ const {
   </article>
   {showCommentsNote && (
     <script is:inline>
-      (()=>{const el=document.getElementById('tcomment');if(!el)return;const st=document.querySelector('[data-twikoo-status]');const fail=()=>{if(st)st.hidden=false};let started=false;const boot=()=>{if(started)return;started=true;const envId=el.getAttribute('data-twikoo-env')||'https://pl.elizen.me/';const s=document.createElement('script');s.src='https://fastly.jsdelivr.net/npm/twikoo@1.7.15/dist/twikoo.min.js';s.async=true;s.onerror=fail;s.onload=()=>{if(!window.twikoo){fail();return}window.twikoo.init({envId,el:'#tcomment',path:window.location.pathname,lang:'zh-CN'}).catch(fail)};document.body.appendChild(s)};if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();boot()}},{rootMargin:'240px'});io.observe(el)}else{window.addEventListener('load',boot)}})();
+      (()=>{const el=document.getElementById('tcomment');if(!el)return;const st=document.querySelector('[data-twikoo-status]');const fail=()=>{if(st)st.hidden=false};let started=false;const boot=()=>{if(started)return;started=true;const envId=el.getAttribute('data-twikoo-env')||'https://pl.elizen.me/';const s=document.createElement('script');s.src='https://fastly.jsdelivr.net/npm/twikoo@1.7.15/dist/twikoo.min.js';s.async=true;s.onerror=fail;s.onload=()=>{if(!window.twikoo){fail();return}window.twikoo.init({envId,el:'#tcomment',path:window.location.pathname,lang:'zh-CN'}).catch(fail)};document.body.appendChild(s)};const arm=()=>{if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();boot()}},{rootMargin:'120px'});io.observe(el)}else{boot()}};const sched=()=>'requestIdleCallback'in window?requestIdleCallback(arm,{timeout:1500}):setTimeout(arm,800);if(document.readyState==='complete'){sched()}else{window.addEventListener('load',sched,{once:true})}})();
     </script>
   )}
 </BaseLayout>

@@ -1,0 +1,69 @@
+---
+import { imageDims, imageVariants } from '../lib/site';
+
+interface Props {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  sizes?: string;
+  loading?: 'eager' | 'lazy';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  decoding?: 'sync' | 'async' | 'auto';
+  class?: string;
+  dataLightbox?: boolean;
+}
+
+const {
+  src,
+  alt,
+  width,
+  height,
+  sizes,
+  loading = 'lazy',
+  fetchpriority,
+  decoding = 'async',
+  class: className,
+  dataLightbox = false,
+} = Astro.props;
+
+const dims = imageDims(src);
+const w = width ?? dims.width;
+const h = height ?? dims.height;
+const variants = imageVariants(src);
+const resolvedSizes = sizes ?? variants?.sizes;
+---
+
+{variants ? (
+  <picture>
+    {variants.avifSrcset && (
+      <source type="image/avif" srcset={variants.avifSrcset} sizes={resolvedSizes} />
+    )}
+    {variants.webpSrcset && (
+      <source type="image/webp" srcset={variants.webpSrcset} sizes={resolvedSizes} />
+    )}
+    <img
+      src={src}
+      alt={alt}
+      width={w}
+      height={h}
+      loading={loading}
+      fetchpriority={fetchpriority}
+      decoding={decoding}
+      class={className}
+      data-lightbox-img={dataLightbox ? '' : undefined}
+    />
+  </picture>
+) : (
+  <img
+    src={src}
+    alt={alt}
+    width={w}
+    height={h}
+    loading={loading}
+    fetchpriority={fetchpriority}
+    decoding={decoding}
+    class={className}
+    data-lightbox-img={dataLightbox ? '' : undefined}
+  />
+)}
