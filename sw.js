@@ -1,5 +1,5 @@
 /* Elizen.me minimal SWR Service Worker — version stamped by postbuild.mjs */
-const VERSION = '7339aa43';
+const VERSION = '1b3d0bf9';
 const STATIC_CACHE = `elizen-static-${VERSION}`;
 const RUNTIME_CACHE = `elizen-runtime-${VERSION}`;
 
