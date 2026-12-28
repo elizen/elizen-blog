@@ -1,5 +1,5 @@
 ---
-import { imageDims, imageVariants } from '../lib/site';
+import { imageSpec } from '../lib/site';
 
 interface Props {
   src: string;
@@ -14,56 +14,14 @@ interface Props {
   dataLightbox?: boolean;
 }
 
-const {
-  src,
-  alt,
-  width,
-  height,
-  sizes,
-  loading = 'lazy',
-  fetchpriority,
-  decoding = 'async',
-  class: className,
-  dataLightbox = false,
-} = Astro.props;
-
-const dims = imageDims(src);
-const w = width ?? dims.width;
-const h = height ?? dims.height;
-const variants = imageVariants(src);
-const resolvedSizes = sizes ?? variants?.sizes;
+const { src, alt, width, height, sizes, loading = 'lazy', fetchpriority, decoding = 'async', class: cls, dataLightbox = false } = Astro.props;
+const spec = imageSpec(src);
+const attrs = { src, alt, width: width ?? spec?.w, height: height ?? spec?.h, loading, fetchpriority, decoding, class: cls, 'data-lightbox-img': dataLightbox ? '' : undefined };
 ---
-
-{variants ? (
+{spec?.avif || spec?.webp ? (
   <picture>
-    {variants.avifSrcset && (
-      <source type="image/avif" srcset={variants.avifSrcset} sizes={resolvedSizes} />
-    )}
-    {variants.webpSrcset && (
-      <source type="image/webp" srcset={variants.webpSrcset} sizes={resolvedSizes} />
-    )}
-    <img
-      src={src}
-      alt={alt}
-      width={w}
-      height={h}
-      loading={loading}
-      fetchpriority={fetchpriority}
-      decoding={decoding}
-      class={className}
-      data-lightbox-img={dataLightbox ? '' : undefined}
-    />
+    {spec.avif && <source type="image/avif" srcset={spec.avif} sizes={sizes ?? spec.sizes} />}
+    {spec.webp && <source type="image/webp" srcset={spec.webp} sizes={sizes ?? spec.sizes} />}
+    <img {...attrs} />
   </picture>
-) : (
-  <img
-    src={src}
-    alt={alt}
-    width={w}
-    height={h}
-    loading={loading}
-    fetchpriority={fetchpriority}
-    decoding={decoding}
-    class={className}
-    data-lightbox-img={dataLightbox ? '' : undefined}
-  />
-)}
+) : <img {...attrs} />}

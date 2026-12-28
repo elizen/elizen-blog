@@ -1,0 +1,20 @@
+---
+import Picture from './Picture.astro';
+
+interface Props {
+  id: string;
+  images: Array<{ src: string; alt: string }>;
+  class?: string;
+}
+const { id, images, class: cls = '' } = Astro.props;
+---
+<div class={`gallery-exhibit ${cls}`.trim()} data-gallery={id}>
+  {images.map((img, i) => (
+    <div class="gallery-plate">
+      <div class="gallery-plate-frame">
+        <Picture src={img.src} alt={img.alt} loading="lazy" decoding="async" dataLightbox />
+      </div>
+      <span class="gallery-plate-num">{String(i + 1).padStart(2, '0')}</span>
+    </div>
+  ))}
+</div>

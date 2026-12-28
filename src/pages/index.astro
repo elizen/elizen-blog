@@ -1,207 +1,66 @@
 ---
 import { getCollection } from 'astro:content';
-import fs from 'node:fs';
-import path from 'node:path';
-import { parseCsv } from './data/douban-movies.json';
+import { loadDoubanItems } from '../lib/douban';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Picture from '../components/Picture.astro';
-import {
-  SITE_META,
-  isPublicEntry,
-  postUrl,
-  newsletterUrl,
-  formatDotDate,
-  formatIssue,
-  plainExcerpt,
-} from '../lib/site';
-
-type Kind = 'essay' | 'gallery' | 'photo' | 'note' | 'link' | 'media';
+import MediaArtifact from '../components/MediaArtifact.astro';
+import GalleryPlates from '../components/GalleryPlates.astro';
+import { SITE_META, isPublicEntry, postUrl, newsletterUrl, formatDotDate, formatIssue, plainExcerpt, mediaLabel, selectHomeStream, type StreamKind } from '../lib/site';
 
 interface StreamItem {
-  id: string;
-  rawId: string;
-  kind: Kind;
-  date: Date;
-  dateLabel: string;
-  title?: string;
-  url?: string;
-  text: string;
-  images?: Array<{ src: string; alt: string }>;
-  image?: string;
-  imageAlt?: string;
-  linkUrl?: string;
-  linkDomain?: string;
-  mediaType?: 'film' | 'music' | 'book';
-  mediaCreator?: string;
-  mediaTitle?: string;
-  mediaUrl?: string;
-  mediaPoster?: string;
-  mediaPosterAlt?: string;
-  featured: boolean;
+  id: string; kind: StreamKind; date: Date; dateLabel: string; title?: string; url?: string; text: string;
+  images?: Array<{ src: string; alt: string }>; image?: string; imageAlt?: string; linkUrl?: string; linkDomain?: string;
+  mediaType?: 'film' | 'music' | 'book'; mediaCreator?: string; mediaTitle?: string; mediaUrl?: string; mediaPoster?: string; mediaPosterAlt?: string;
 }
 
-const posts = (await getCollection('posts'))
-  .filter(isPublicEntry)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const fragments = (await getCollection('fragments'))
-  .filter(isPublicEntry)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const newsletters = (await getCollection('newsletter'))
-  .filter(isPublicEntry)
-  .sort((a, b) => b.data.issue - a.data.issue);
-
-const latestNewsletter = newsletters[0];
-
-const booksCsvPath = path.resolve(process.cwd(), 'data/douban/book.csv');
-const moviesCsvPath = path.resolve(process.cwd(), 'data/douban/movie.csv');
-const booksTotal = fs.existsSync(booksCsvPath) ? parseCsv(fs.readFileSync(booksCsvPath, 'utf8')).length : 0;
-const moviesTotal = fs.existsSync(moviesCsvPath) ? parseCsv(fs.readFileSync(moviesCsvPath, 'utf8')).length : 0;
+const posts = (await getCollection('posts')).filter(isPublicEntry);
+const fragments = (await getCollection('fragments')).filter(isPublicEntry);
+const newsletters = (await getCollection('newsletter')).filter(isPublicEntry).sort((a, b) => b.data.issue - a.data.issue);
+const latestNl = newsletters[0];
+const booksTotal = loadDoubanItems('book').length;
+const moviesTotal = loadDoubanItems('movie').length;
 
 const allItems: StreamItem[] = [
   ...posts.map((p): StreamItem => {
-    const k: Kind = p.data.kind || (p.data.images?.length ? 'gallery' : p.data.linkUrl ? 'link' : p.data.mediaTitle ? 'media' : 'essay');
+    const kind: StreamKind = p.data.kind || (p.data.images?.length ? 'gallery' : p.data.linkUrl ? 'link' : p.data.mediaTitle ? 'media' : 'essay');
     return {
-      id: `post-${p.id}`,
-      rawId: p.id,
-      kind: k,
-      date: p.data.date,
-      dateLabel: formatDotDate(p.data.date),
-      title: p.data.title,
-      url: postUrl(p),
-      text: p.data.description || plainExcerpt(p.body || '', k === 'essay' ? 76 : 130),
-      images: p.data.images,
-      image: p.data.cover,
-      imageAlt: p.data.coverAlt || p.data.coverCaption,
-      linkUrl: p.data.linkUrl,
-      linkDomain: p.data.linkDomain,
-      mediaType: p.data.mediaType,
-      mediaCreator: p.data.mediaCreator,
-      mediaTitle: p.data.mediaTitle,
-      mediaUrl: p.data.mediaUrl,
-      mediaPoster: p.data.mediaPoster,
-      mediaPosterAlt: p.data.mediaPosterAlt,
-      featured: Boolean(p.data.featured),
+      id: `post-${p.id}`, kind, date: p.data.date, dateLabel: formatDotDate(p.data.date), title: p.data.title, url: postUrl(p),
+      text: p.data.description || plainExcerpt(p.body || '', kind === 'essay' ? 76 : 130),
+      images: p.data.images, image: p.data.cover, imageAlt: p.data.coverAlt || p.data.coverCaption,
+      linkUrl: p.data.linkUrl, linkDomain: p.data.linkDomain,
+      mediaType: p.data.mediaType, mediaCreator: p.data.mediaCreator, mediaTitle: p.data.mediaTitle,
+      mediaUrl: p.data.mediaUrl, mediaPoster: p.data.mediaPoster, mediaPosterAlt: p.data.mediaPosterAlt,
     };
   }),
   ...fragments.map((f): StreamItem => {
-    const k: Kind = f.data.kind || (f.data.images?.length ? 'gallery' : f.data.image ? 'photo' : f.data.linkUrl ? 'link' : f.data.mediaTitle ? 'media' : 'note');
+    const kind: StreamKind = f.data.kind || (f.data.images?.length ? 'gallery' : f.data.image ? 'photo' : f.data.linkUrl ? 'link' : f.data.mediaTitle ? 'media' : 'note');
     return {
-      id: `frag-${f.id}`,
-      rawId: f.id,
-      kind: k,
-      date: f.data.date,
-      dateLabel: formatDotDate(f.data.date),
-      title: f.data.title,
-      url: undefined,
-      text: plainExcerpt(f.body || '', k === 'photo' ? 96 : 160),
-      images: f.data.images,
-      image: f.data.image,
-      imageAlt: f.data.imageAlt,
-      linkUrl: f.data.linkUrl || f.data.sourceUrl,
-      linkDomain: f.data.linkDomain,
-      mediaType: f.data.mediaType,
-      mediaCreator: f.data.mediaCreator,
-      mediaTitle: f.data.mediaTitle,
-      mediaUrl: f.data.mediaUrl,
-      mediaPoster: f.data.mediaPoster,
-      mediaPosterAlt: f.data.mediaPosterAlt,
-      featured: Boolean(f.data.featured),
+      id: `frag-${f.id}`, kind, date: f.data.date, dateLabel: formatDotDate(f.data.date), title: f.data.title,
+      text: plainExcerpt(f.body || '', kind === 'photo' ? 96 : 160),
+      images: f.data.images, image: f.data.image, imageAlt: f.data.imageAlt,
+      linkUrl: f.data.linkUrl || f.data.sourceUrl, linkDomain: f.data.linkDomain,
+      mediaType: f.data.mediaType, mediaCreator: f.data.mediaCreator, mediaTitle: f.data.mediaTitle,
+      mediaUrl: f.data.mediaUrl, mediaPoster: f.data.mediaPoster, mediaPosterAlt: f.data.mediaPosterAlt,
     };
   }),
-].sort((a, b) => b.date.getTime() - a.date.getTime());
+];
 
-// Always surface the 6 newest items strictly by date descending so fresh local/Zhijian
-// publications immediately appear at the top, then ensure every kind (and media subtype)
-// is represented up to 14 items total.
-const picked = new Set<string>();
-const MAX_STREAM = 14;
-
-for (const item of allItems.slice(0, 6)) {
-  picked.add(item.id);
-}
-
-const neededKinds: Kind[] = ['essay', 'gallery', 'photo', 'note', 'link', 'media'];
-for (const kind of neededKinds) {
-  if (picked.size >= MAX_STREAM) break;
-  if (kind === 'media') {
-    for (const mt of ['film', 'book', 'music'] as const) {
-      if (picked.size >= MAX_STREAM) break;
-      const already = allItems.some((i) => picked.has(i.id) && i.kind === 'media' && i.mediaType === mt);
-      if (!already) {
-        const newest = allItems.find((i) => !picked.has(i.id) && i.kind === 'media' && i.mediaType === mt);
-        if (newest) picked.add(newest.id);
-      }
-    }
-    continue;
-  }
-  const already = allItems.some((i) => picked.has(i.id) && i.kind === kind);
-  if (!already) {
-    const newest = allItems.find((i) => !picked.has(i.id) && i.kind === kind);
-    if (newest) picked.add(newest.id);
-  }
-}
-
-for (const item of allItems) {
-  if (picked.size >= MAX_STREAM) break;
-  if (!picked.has(item.id)) picked.add(item.id);
-}
-
-const streamItems = allItems
-  .filter((i) => picked.has(i.id))
-  .sort((a, b) => b.date.getTime() - a.date.getTime())
-  .slice(0, MAX_STREAM);
-
-const filterTabs = [
-  { key: 'all', label: '全部' },
-  { key: 'essay', label: '长文' },
-  { key: 'visual', label: '影像' },
-  { key: 'note', label: '碎念' },
-  { key: 'link', label: '链接' },
-  { key: 'media', label: '书影音' },
-] as const;
-
-const mediaLabel = (t?: 'film' | 'music' | 'book') =>
-  t === 'music' ? '听歌' : t === 'book' ? '读过' : '观影';
-
-function domainOf(url?: string, explicit?: string): string {
-  if (explicit) return explicit;
-  if (!url) return '';
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return '';
-  }
-}
-
-function filterGroup(k: Kind): string {
-  return k === 'gallery' || k === 'photo' ? 'visual' : k;
-}
+const streamItems = selectHomeStream(allItems, 14);
+const tabs = [{ k: 'all', l: '全部' }, { k: 'essay', l: '长文' }, { k: 'visual', l: '影像' }, { k: 'note', l: '碎念' }, { k: 'link', l: '链接' }, { k: 'media', l: '书影音' }] as const;
+const domainOf = (u?: string, d?: string) => { if (d) return d; if (!u) return ''; try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 ---
-
 <BaseLayout description={SITE_META.description} preloadImage="/images/home-mural.webp">
-  <div class="frame home">
+  <div class="frame">
     <section class="spine home-opening">
       <p class="eyebrow">SINCE 2009</p>
       <h1 class="home-title">{SITE_META.tagline}</h1>
-      <p class="home-lead">{SITE_META.description}</p>
+      <p class="home-lead justify">{SITE_META.description}</p>
     </section>
 
     <figure class="article-figure home-mural">
-      <Picture
-        src="/images/home-mural.webp"
-        alt="阳光下的高塔壁画与推车前行的身影"
-        width={1520}
-        height={612}
-        loading="eager"
-        fetchpriority="high"
-        decoding="sync"
-      />
+      <Picture src="/images/home-mural.webp" alt="阳光下的高塔壁画与推车前行的身影" width={1520} height={612} loading="eager" fetchpriority="high" decoding="sync" />
       <blockquote class="epigraph">
-        <p>
-          一个人应该能够给孩子换尿布、计划一次侵略行动、杀猪、驾驶飞船、设计建筑物、写诗、做会计账目、砌墙、接合断骨、照顾临终的人、执行命令、下达命令、与人合作、独立行动、解方程式、分析一个新问题、施肥、编程、做一餐美味的饭、高效地战斗、勇敢地死去。专业化是为昆虫准备的。
-        </p>
+        <p>一个人应该能够给孩子换尿布、计划一次侵略行动、杀猪、驾驶飞船、设计建筑物、写诗、做会计账目、砌墙、接合断骨、照顾临终的人、执行命令、下达命令、与人合作、独立行动、解方程式、分析一个新问题、施肥、编程、做一餐美味的饭、高效地战斗、勇敢地死去。专业化是为昆虫准备的。</p>
         <cite>—— 罗伯特·海因莱恩</cite>
       </blockquote>
     </figure>
@@ -211,198 +70,64 @@ function filterGroup(k: Kind): string {
         <h2 id="stream-heading" class="section-heading">近期 · 时间流</h2>
         <a href="/posts/" class="section-more">全部文字 →</a>
       </div>
-
-      <div class="stream-filters" role="group" aria-label="按体裁筛选" data-stream-filters>
-        {filterTabs.map((tab, i) => (
-          <button
-            type="button"
-            class="stream-filter"
-            data-stream-btn={tab.key}
-            aria-pressed={i === 0 ? 'true' : 'false'}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div class="plain-tabs stream-tabs" role="group" aria-label="按体裁筛选">
+        {tabs.map((t, i) => <button type="button" class="plain-tab" data-stream-btn={t.k} aria-pressed={i === 0 ? 'true' : 'false'}>{t.l}</button>)}
       </div>
-
-      <ol class="stream-list" data-stream-list>
-        {streamItems.map((item) => {
-          const grp = filterGroup(item.kind);
-          const dmn = domainOf(item.linkUrl, item.linkDomain);
+      <ol class="stream-list">
+        {streamItems.map((it) => {
+          const grp = it.kind === 'gallery' || it.kind === 'photo' ? 'visual' : it.kind;
+          const dmn = domainOf(it.linkUrl, it.linkDomain);
           return (
-            <li class={`stream-item is-${item.kind}`} data-kind-group={grp}>
-              {item.kind === 'essay' && (
-                <div class="st-essay">
-                  <span class="st-date mono">{item.dateLabel}</span>
-                  <div>
-                    <a href={item.url} class="st-title">{item.title}</a>
-                    {item.text && <p class="st-body">{item.text}</p>}
+            <li class={`stream-item is-${it.kind}`} data-kind-group={grp}>
+              {it.kind === 'essay' && (
+                <div class="st-row"><span class="st-date">{it.dateLabel}</span><div><a href={it.url} class="st-title">{it.title}</a>{it.text && <p class="st-body justify">{it.text}</p>}</div></div>
+              )}
+              {it.kind === 'gallery' && (
+                <div>
+                  <div class="st-row is-start">
+                    <span class="st-date">{it.dateLabel}</span>
+                    <div>{it.title && (it.url ? <a href={it.url} class="st-title">{it.title}</a> : <span class="st-title">{it.title}</span>)}{it.text && <p class="st-body justify">{it.text}</p>}</div>
                   </div>
+                  {it.images?.length ? <GalleryPlates id={it.id} images={it.images} /> : null}
                 </div>
               )}
-
-              {item.kind === 'gallery' && (
-                <div class="st-gallery-wrap">
-                  <div class="st-gallery-head">
-                    <span class="st-date mono">{item.dateLabel}</span>
-                    <div>
-                      {item.title && (
-                        item.url
-                          ? <a href={item.url} class="st-kicker-link">{item.title}</a>
-                          : <span class="st-kicker">{item.title}</span>
-                      )}
-                      {item.text && <p class="st-body">{item.text}</p>}
-                    </div>
-                  </div>
-                  {item.images && item.images.length > 0 && (
-                    <div class="gallery-exhibit" data-gallery={item.id}>
-                      {item.images.map((img, idx) => (
-                        <div class="gallery-plate">
-                          <div class="gallery-plate-frame">
-                            <Picture
-                              src={img.src}
-                              alt={img.alt}
-                              loading="lazy"
-                              decoding="async"
-                              dataLightbox
-                            />
-                          </div>
-                          <span class="gallery-plate-num">{String(idx + 1).padStart(2, '0')}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {item.kind === 'photo' && (
+              {it.kind === 'photo' && (
                 <figure class="photo-bleed">
-                  {item.image && (
-                    <Picture
-                      src={item.image}
-                      alt={item.imageAlt || item.text}
-                      loading="lazy"
-                      decoding="async"
-                      dataLightbox
-                    />
-                  )}
-                  <figcaption class="photo-bleed-cap">
-                    <span>{item.text || item.imageAlt}</span>
-                    <span class="st-date mono">{item.dateLabel}</span>
-                  </figcaption>
+                  {it.image && <Picture src={it.image} alt={it.imageAlt || it.text} loading="lazy" decoding="async" dataLightbox />}
+                  <figcaption class="photo-bleed-cap"><span>{it.text || it.imageAlt}</span><span class="st-date">{it.dateLabel}</span></figcaption>
                 </figure>
               )}
-
-              {item.kind === 'note' && (
-                <div class="st-note">
-                  <span class="st-date mono">{item.dateLabel}</span>
-                  <div class="note-thread">
-                    <p class="st-note-text">{item.text}</p>
-                  </div>
-                </div>
+              {it.kind === 'note' && (
+                <div class="st-row is-start"><span class="st-date">{it.dateLabel}</span><div class="note-thread"><p class="st-note justify">{it.text}</p></div></div>
               )}
-
-              {item.kind === 'link' && (
-                <div class="st-link-grid">
-                  <span class="st-date mono">{item.dateLabel}</span>
+              {it.kind === 'link' && (
+                <div class="st-row">
+                  <span class="st-date">{it.dateLabel}</span>
                   <div class="link-slip">
                     <span class="link-quote-mark" aria-hidden="true">“</span>
                     <div class="link-slip-body">
-                      {item.text && <p class="link-slip-note">{item.text}</p>}
+                      {it.text && <p class="link-slip-note">{it.text}</p>}
                       <p class="link-slip-attrib">
-                        <a
-                          href={item.linkUrl || item.url}
-                          target={item.linkUrl ? '_blank' : undefined}
-                          rel={item.linkUrl ? 'noopener noreferrer' : undefined}
-                        >
-                          {item.title || item.linkDomain || '链接'}<span class="st-arrow" aria-hidden="true"> ↗</span>
-                        </a>
-                        {dmn && <span class="st-domain mono">{dmn}</span>}
+                        <a href={it.linkUrl || it.url} target={it.linkUrl ? '_blank' : undefined} rel={it.linkUrl ? 'noopener noreferrer' : undefined}>{it.title || it.linkDomain || '链接'}<span class="quiet"> ↗</span></a>
+                        {dmn && <span class="mono st-dmn">{dmn}</span>}
                       </p>
                     </div>
                   </div>
                 </div>
               )}
-
-              {item.kind === 'media' && (
-                <div class="st-media">
-                  <span class="st-date mono">{item.dateLabel}</span>
-                  <div class={item.mediaPoster ? 'media-with-artifact' : undefined}>
-                    {item.mediaPoster && item.mediaType === 'music' && (
-                      <div class="media-artifact-slot">
-                        <div class="artifact-music">
-                          <span class="artifact-vinyl" aria-hidden="true"></span>
-                          <div class="artifact-sleeve">
-                            <Picture
-                              src={item.mediaPoster}
-                              alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                              loading="lazy"
-                              decoding="async"
-                              class="media-artifact-img"
-                              dataLightbox
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    {item.mediaPoster && item.mediaType === 'book' && (
-                      <div class="media-artifact-slot">
-                        <div class="artifact-book">
-                          <Picture
-                            src={item.mediaPoster}
-                            alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                            loading="lazy"
-                            decoding="async"
-                            class="media-artifact-img"
-                            dataLightbox
-                          />
-                        </div>
-                      </div>
-                    )}
-                    {item.mediaPoster && item.mediaType !== 'music' && item.mediaType !== 'book' && (
-                      <div class="media-artifact-slot">
-                        <div class="artifact-film">
-                          <Picture
-                            src={item.mediaPoster}
-                            alt={item.mediaPosterAlt || item.mediaTitle || ''}
-                            loading="lazy"
-                            decoding="async"
-                            class="media-artifact-img"
-                            dataLightbox
-                          />
-                        </div>
-                      </div>
-                    )}
+              {it.kind === 'media' && (
+                <div class="st-row is-start">
+                  <span class="st-date">{it.dateLabel}</span>
+                  <div class={it.mediaPoster ? 'media-with-artifact' : undefined}>
+                    {it.mediaPoster && <MediaArtifact type={it.mediaType} src={it.mediaPoster} alt={it.mediaPosterAlt || it.mediaTitle || ''} />}
                     <div class="media-copy">
                       <p class="st-media-head">
-                        <span class="st-media-kind">{mediaLabel(item.mediaType)}</span>
-                        <span class="st-creator" aria-hidden="true"> · </span>
-                        <span class="st-media-work">
-                          {item.url ? (
-                            <a href={item.url} class="st-title">{item.mediaTitle || item.title}</a>
-                          ) : (
-                            <span class="st-title-plain">{item.mediaTitle || item.title}</span>
-                          )}
-                          {item.mediaCreator && (
-                            <span class="st-creator"> · {item.mediaCreator}</span>
-                          )}
-                        </span>
+                        <span class="st-media-kind">{mediaLabel(it.mediaType)}</span><span class="st-creator"> · </span>
+                        {it.url ? <a href={it.url} class="st-title">{it.mediaTitle || it.title}</a> : <span class="st-title">{it.mediaTitle || it.title}</span>}
+                        {it.mediaCreator && <span class="st-creator"> · {it.mediaCreator}</span>}
                       </p>
-                      {item.text && <p class="st-body">{item.text}</p>}
-                      {item.mediaType === 'music' && item.mediaUrl && (
-                        <p class="st-media-action">
-                          <a href={item.mediaUrl} target="_blank" rel="noopener noreferrer">
-                            去网易云听这首歌 ↗
-                          </a>
-                        </p>
-                      )}
-                      {item.mediaType !== 'music' && item.mediaUrl && (
-                        <p class="st-media-action">
-                          <a href={item.mediaUrl} target="_blank" rel="noopener noreferrer">
-                            查看条目 ↗
-                          </a>
-                        </p>
-                      )}
+                      {it.text && <p class="st-body justify">{it.text}</p>}
+                      {it.mediaUrl && <p class="st-media-action"><a href={it.mediaUrl} target="_blank" rel="noopener noreferrer">{it.mediaType === 'music' ? '去网易云听这首歌 ↗' : '查看条目 ↗'}</a></p>}
                     </div>
                   </div>
                 </div>
@@ -417,307 +142,72 @@ function filterGroup(k: Kind): string {
       <div class="drawer-col">
         <div class="drawer-block">
           <h2 class="section-heading">《叁拾一周》</h2>
-          <p class="drawer-copy">去掉 News，只留 Letter。</p>
-          {latestNewsletter && (() => {
-            const issueCode = formatIssue(latestNewsletter.data.issue);
-            const rawTitle = latestNewsletter.data.title.trim();
-            const label = rawTitle.includes(issueCode) || rawTitle.includes('叁拾一周')
-              ? `《叁拾一周》${issueCode}`
-              : `${issueCode} · ${rawTitle}`;
-            return (
-              <p class="drawer-copy">
-                最新收录：<a href={newsletterUrl(latestNewsletter)}>{label}</a>
-              </p>
-            );
+          <p class="drawer-copy justify">去掉 News，只留 Letter。</p>
+          {latestNl && (() => {
+            const code = formatIssue(latestNl.data.issue);
+            const raw = latestNl.data.title.trim();
+            const label = raw.includes(code) || raw.includes('叁拾一周') ? `《叁拾一周》${code}` : `${code} · ${raw}`;
+            return <p class="drawer-copy justify">最新收录：<a href={newsletterUrl(latestNl)}>{label}</a></p>;
           })()}
-          <p class="drawer-meta">
-            <a href="/newsletter/">全部 {newsletters.length} 期书信归档 →</a>
-          </p>
+          <p class="drawer-meta"><a href="/newsletter/">全部 {newsletters.length} 期书信归档 →</a></p>
         </div>
-
         <div class="drawer-block">
           <h2 class="section-heading">札记与碎片</h2>
-          <p class="drawer-copy">
-            比文章更短，比随口一说多留一会儿。承接旧站 <code>/notes/</code> 与已停用的 <code>bb.elizen.me</code>。
-          </p>
-          <p class="drawer-meta">
-            <a href="/fragments/">翻看全部札记 →</a>
-          </p>
+          <p class="drawer-copy justify">比文章更短，比随口一说多留一会儿。承接旧站 <code>/notes/</code> 与已停用的 <code>bb.elizen.me</code>。</p>
+          <p class="drawer-meta"><a href="/fragments/">翻看全部札记 →</a></p>
         </div>
       </div>
-
       <div class="drawer-col">
         <div class="drawer-block">
           <h2 class="section-heading">此刻 · 人来人往</h2>
           <p class="drawer-quote">心有猛虎，细嗅蔷薇。</p>
-          <p class="drawer-copy">
-            2026 年末：把写了十多年的博客理成一间安静的屋子，给《纸间》接好了六体裁投递；下周坐下来写今年的年度概览。
-          </p>
-          <p class="drawer-meta">
-            <a href="/now/">近况与待续 →</a>
-          </p>
+          <p class="drawer-copy justify">2026 年末：把写了十多年的博客理成一间安静的屋子，给《纸间》接好了六体裁投递；下周坐下来写今年的年度概览。</p>
+          <p class="drawer-meta"><a href="/now/">近况与待续 →</a></p>
         </div>
-
         <div class="drawer-block">
           <h2 class="section-heading">书影、孩童与造物</h2>
-          <p class="drawer-copy">
-            <a href="/shelf/">书影</a>：21 位作者的 72 部阅读路径，与每日同步的豆瓣书（{booksTotal}）影（{moviesTotal}）全量目录。
-          </p>
-          <p class="drawer-copy">
-            <a href="/kids/">孩童</a>：《嘟嘟小记》公开摘录，以及慢写至 2031 年的《螺旋工具箱》九章框架。
-          </p>
-          <p class="drawer-copy">
-            <a href="/works/">造物</a>：《纸间》、私人纪念放映室、《李志简史》与本站（2009–2027）。
-          </p>
+          <p class="drawer-copy justify"><a href="/shelf/">书影</a>：21 位作者的 72 部阅读路径，与每日同步的豆瓣书（{booksTotal}）影（{moviesTotal}）全量目录。</p>
+          <p class="drawer-copy justify"><a href="/kids/">孩童</a>：《嘟嘟小记》公开摘录，以及慢写至 2031 年的《螺旋工具箱》九章框架。</p>
+          <p class="drawer-copy justify"><a href="/works/">造物</a>：《纸间》、私人纪念放映室、《李志简史》与本站（2009–2027）。</p>
         </div>
       </div>
     </section>
   </div>
 </BaseLayout>
-
 <script is:inline>
-(()=>{const bs=document.querySelectorAll('[data-stream-btn]'),is=document.querySelectorAll('[data-kind-group]');if(!bs.length)return;bs.forEach(b=>b.addEventListener('click',()=>{const k=b.getAttribute('data-stream-btn');bs.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));is.forEach(li=>{li.hidden=k!=='all'&&li.getAttribute('data-kind-group')!==k})}))})();
+(()=>{const bs=document.querySelectorAll('[data-stream-btn]'),is=document.querySelectorAll('[data-kind-group]');bs.forEach(b=>b.addEventListener('click',()=>{const k=b.getAttribute('data-stream-btn');bs.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));is.forEach(li=>{li.hidden=k!=='all'&&li.getAttribute('data-kind-group')!==k})}))})();
 </script>
-
 <style>
-  .home-opening {
-    padding-top: 12px;
-  }
-  .home-title {
-    margin: 14px 0 0;
-    font-size: clamp(1.82rem, 3.8vw, 2.15rem);
-    font-weight: 500;
-    line-height: 1.38;
-    letter-spacing: -0.015em;
-  }
-  .home-lead {
-    margin: 12px 0 0;
-    font-size: 16.5px;
-    line-height: 1.84;
-    color: var(--ink-2);
-    text-align: justify;
-    text-justify: inter-ideograph;
-    overflow-wrap: break-word;
-  }
-  .home-mural {
-    margin: 42px auto 0;
-  }
-  .home-stream {
-    margin-top: 68px;
-  }
-  .stream-head {
-    border-bottom: 0;
-    padding-bottom: 0;
-    margin-bottom: 12px;
-  }
-  .stream-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 18px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .stream-filter {
-    background: none;
-    border: 0;
-    border-bottom: 1px solid transparent;
-    padding: 0 0 2px;
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--ink-3);
-    cursor: pointer;
-    transition:
-      color var(--dur-fast) var(--ease-quiet),
-      border-color var(--dur-fast) var(--ease-quiet);
-  }
-  .stream-filter[aria-pressed='true'] {
-    color: var(--ink);
-    border-bottom-color: var(--accent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .stream-filter:hover {
-      color: var(--ink);
-    }
-  }
-  .stream-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .stream-item {
-    padding: 26px 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .stream-item.is-photo {
-    padding: 12px 0;
-  }
-  .stream-item:last-child {
-    border-bottom: 0;
-  }
-  .st-essay,
-  .st-gallery-head,
-  .st-note,
-  .st-link-grid,
-  .st-media {
-    display: grid;
-    grid-template-columns: 94px minmax(0, 1fr);
-    gap: 4px 20px;
-    align-items: baseline;
-  }
-  .st-gallery-head,
-  .st-note,
-  .st-media {
-    align-items: start;
-  }
-  @media (max-width: 560px) {
-    .st-essay,
-    .st-gallery-head,
-    .st-note,
-    .st-link-grid,
-    .st-media {
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
-  }
-  .st-date {
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--ink-3);
-    white-space: nowrap;
-  }
-  .st-title,
-  .st-title-plain {
-    font-size: 16.5px;
-    line-height: 1.55;
-    font-weight: 500;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .st-title:hover {
-      color: var(--accent-slate);
-    }
-  }
-  .st-body {
-    margin: 5px 0 0;
-    font-size: 14.5px;
-    line-height: 1.82;
-    color: var(--ink-2);
-    text-align: justify;
-    text-justify: inter-ideograph;
-    overflow-wrap: break-word;
-  }
-  .st-gallery-head .st-kicker + .st-body,
-  .st-gallery-head .st-kicker-link + .st-body {
-    margin-top: 5px;
-  }
-  .st-gallery-head .st-body:first-child {
-    margin-top: 0;
-  }
-  .st-meta-line {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-bottom: 2px;
-  }
-  .st-kicker,
-  .st-kicker-link {
-    font-size: 15px;
-    color: var(--ink);
-    text-decoration: none;
-    font-weight: 500;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .st-kicker-link:hover {
-      color: var(--accent-slate);
-    }
-  }
-  .st-note-text {
-    margin: 0;
-    font-size: 15.5px;
-    line-height: 1.88;
-    color: var(--ink);
-    text-align: justify;
-    text-justify: inter-ideograph;
-    overflow-wrap: break-word;
-  }
-  .st-arrow {
-    font-size: 0.85em;
-    color: var(--ink-3);
-  }
-  .st-domain {
-    font-size: 11.5px;
-    color: var(--ink-3);
-  }
-  /* Media item — plain muted ink label, NOT a pill */
-  .st-media-head {
-    margin: 0;
-    line-height: 1.55;
-  }
-  .st-media-kind {
-    font-size: 12.5px;
-    color: var(--ink-3);
-    letter-spacing: 0.04em;
-  }
-  .st-creator {
-    font-size: 14px;
-    color: var(--ink-3);
-  }
-  .st-media-action {
-    margin: 7px 0 0;
-    font-size: 13px;
-    color: var(--ink-3);
-  }
-  /* Lower 2-column borderless drawer */
-  .home-drawers {
-    margin-top: 60px;
-    padding-top: 40px;
-    border-top: 1px solid var(--rule);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 44px 52px;
-  }
-  @media (max-width: 680px) {
-    .home-drawers {
-      grid-template-columns: 1fr;
-      gap: 36px;
-    }
-  }
-  .drawer-col {
-    display: flex;
-    flex-direction: column;
-    gap: 34px;
-  }
-  .drawer-block {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .drawer-quote {
-    margin: 2px 0 0;
-    font-size: 16px;
-    color: var(--ink);
-  }
-  .drawer-copy {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.82;
-    color: var(--ink-2);
-    text-align: justify;
-    text-justify: inter-ideograph;
-    overflow-wrap: break-word;
-  }
-  .drawer-copy code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .drawer-meta {
-    margin: 2px 0 0;
-    font-size: 13.5px;
-    color: var(--ink-3);
-  }
+  .home-opening { padding-top: 12px; }
+  .home-title { margin: 14px 0 0; font-size: clamp(1.82rem,3.8vw,2.15rem); letter-spacing: -.015em; }
+  .home-lead { margin: 12px 0 0; font-size: 16.5px; line-height: 1.84; color: var(--ink-2); }
+  .home-mural { margin: 42px auto 0; }
+  .home-stream { margin-top: 68px; }
+  .stream-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+  .stream-tabs { margin-top: 12px; }
+  .stream-list { list-style: none; margin: 0; padding: 0; }
+  .stream-item { padding: 26px 0; border-bottom: 1px solid var(--rule); }
+  .stream-item.is-photo { padding: 12px 0; }
+  .stream-item:last-child { border-bottom: 0; }
+  .st-row { display: grid; grid-template-columns: 94px minmax(0,1fr); gap: 4px 20px; align-items: baseline; }
+  .st-row.is-start { align-items: start; }
+  .st-title { font-size: 16.5px; line-height: 1.55; font-weight: 500; color: var(--ink); text-decoration: none; }
+  .st-body { margin: 5px 0 0; font-size: 14.5px; line-height: 1.82; color: var(--ink-2); }
+  .st-body:first-child { margin-top: 0; }
+  .st-note { margin: 0; font-size: 15.5px; line-height: 1.88; color: var(--ink); }
+  .st-dmn { font-size: 11.5px; color: var(--ink-3); }
+  .st-media-head { margin: 0; line-height: 1.55; }
+  .st-media-kind { font-size: 12.5px; color: var(--ink-3); letter-spacing: .04em; }
+  .st-creator { font-size: 14px; color: var(--ink-3); }
+  .st-media-action { margin: 7px 0 0; font-size: 13px; color: var(--ink-3); }
+  .home-drawers { margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 44px 52px; }
+  .drawer-col { display: flex; flex-direction: column; gap: 34px; }
+  .drawer-block { display: flex; flex-direction: column; gap: 10px; }
+  .drawer-quote { margin: 2px 0 0; font-size: 16px; color: var(--ink); }
+  .drawer-copy { margin: 0; font-size: 15px; line-height: 1.82; color: var(--ink-2); }
+  .drawer-copy code { font-family: var(--font-mono); font-size: .85em; }
+  .drawer-meta { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-3); }
+  @media (max-width: 680px) { .home-drawers { grid-template-columns: 1fr; gap: 36px; } }
+  @media (max-width: 560px) { .st-row { grid-template-columns: 1fr; gap: 6px; } }
+  @media (hover: hover) and (pointer: fine) { a.st-title:hover { color: var(--accent-slate); } }
 </style>

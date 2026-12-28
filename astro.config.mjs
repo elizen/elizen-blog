@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
@@ -7,33 +6,13 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   integrations: [
-    mdx(),
     sitemap({
-      i18n: {
-        defaultLocale: 'zh-CN',
-        locales: {
-          'zh-CN': 'zh-CN',
-        },
-      },
+      i18n: { defaultLocale: 'zh-CN', locales: { 'zh-CN': 'zh-CN' } },
       filter: (page) => !page.includes('/404'),
     }),
   ],
   markdown: {
-    shikiConfig: {
-      themes: {
-        light: 'github-light',
-        dark: 'vitesse-dark',
-      },
-      wrap: true,
-    },
+    shikiConfig: { themes: { light: 'github-light', dark: 'vitesse-dark' }, wrap: true },
   },
-  build: {
-    format: 'directory',
-    inlineStylesheets: 'never',
-  },
-  vite: {
-    build: {
-      assetsInlineLimit: 4096,
-    },
-  },
+  build: { format: 'directory', inlineStylesheets: 'always' },
 });

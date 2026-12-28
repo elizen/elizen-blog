@@ -1,0 +1,24 @@
+---
+import Picture from './Picture.astro';
+
+interface Props {
+  type?: 'film' | 'music' | 'book';
+  src: string;
+  alt: string;
+}
+const { type = 'film', src, alt } = Astro.props;
+---
+<div class="media-artifact-slot">
+  {type === 'music' ? (
+    <div class="artifact-music">
+      <span class="artifact-vinyl" aria-hidden="true"></span>
+      <div class="artifact-sleeve">
+        <Picture src={src} alt={alt} loading="lazy" decoding="async" class="media-artifact-img" dataLightbox />
+      </div>
+    </div>
+  ) : (
+    <div class={type === 'book' ? 'artifact-book' : 'artifact-film'}>
+      <Picture src={src} alt={alt} loading="lazy" decoding="async" class="media-artifact-img" dataLightbox />
+    </div>
+  )}
+</div>
