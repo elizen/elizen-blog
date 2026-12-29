@@ -1,4 +1,4 @@
-const V = 'c52c403a', SC = `elizen-s-${V}`, RC = `elizen-r-${V}`;
+const V = 'b0a3e642', SC = `elizen-s-${V}`, RC = `elizen-r-${V}`;
 const IMM = ['/_astro/', '/fonts/', '/images/'];
 const EXC = ['/english-game/', '/li-zhi/', '/malaysia/', '/apps/', '/liuyan-feiyu/', '/rss.xml', '/index.xml', '/sitemap'];
 
